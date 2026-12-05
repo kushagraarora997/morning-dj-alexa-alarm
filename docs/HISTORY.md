@@ -79,7 +79,7 @@ Before writing code or making architectural decisions in a new session, read in 
   - Updated [docs/architecture-diagrams/README.md](architecture-diagrams/README.md), [01-overall-system-architecture.png](architecture-diagrams/01-overall-system-architecture.png), and [02-voice-feedback-and-loop-flow.png](architecture-diagrams/02-voice-feedback-and-loop-flow.png) to include **ARM64 + SnapStart (`:live`)**, **ListenBrainz**, **Single-Table DynamoDB (`SLATE#LATEST`)**, **pre-resolved YT video IDs**, **on-demand preview URL refresh (`iTunes lookup` / `Deezer track/{id}`)**, **Telegram Failure / OAuth Expiry Alert**, **directive-only `PlaybackNearlyFinished`**, **3-slot skip state machine**, **`PlaybackFailed` -> Backup #3**, and **idempotent `SaveSongIntent`**.
 
 ### 2026-12-05 — PR #7: Core Domain Models, Date Resolver, State Machine & Escapers (Slice 1)
-- **Branch / Type:** `feat/core-domain-state-machine` (`feat`) -> targeting `main`.
+- **Branch / Type:** `feat/core-domain-state-machine` (`feat`) -> merged into `main` (`c4ceb61`).
 - **Why / Context:** Implement Phase 1 Slice 1 inside `core` with zero external runtime dependencies, encoding project invariants (`Clock` IST keying, genre diversity between Pick #1 and Backup #2, HTTPS previews, 2x–3x looping, 3-slot skip/failure state machine, idempotent save preparation, and SSML/HTML escaping) structurally in Java 21.
 - **Key Decisions & Changes:**
   - Enabled `org.junit.jupiter:junit-jupiter` test dependency in [core/pom.xml](../core/pom.xml) (managed by parent `junit-bom:5.11.4`).
@@ -88,6 +88,18 @@ Before writing code or making architectural decisions in a new session, read in 
   - Added shared markup character escaper `TextEscapers` (`escapeSsml`, `escapeHtml`) under `core/src/main/java/com/morningdj/core/util/`.
   - Added 33 offline JUnit 5 unit tests (`DailySlateTest`, `PlaybackTokenTest`, `SlateDateResolverTest`, `SlotTransitionStateMachineTest`, `TextEscapersTest`).
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`33` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #8: Slice 1 Stale-Token Guard + Slice 2 Ports, Resilient HTTP Client & Telegram Notifier
+- **Branch / Type:** `feat/ports-http-client-telegram` (`feat`) -> targeting `main`.
+- **Why / Context:** Harden Slice 1's `SlotTransitionStateMachine` after code review against out-of-order valid `PlaybackNearlyFinished` callbacks from previously skipped slots/dates, and complete Phase 1 **Slice 2** by defining core architectural ports, a bounded-retry HTTP transport abstraction, and the Telegram Bot API saved-song/alert notifier.
+- **Key Decisions & Changes:**
+  - **Slice 1 Review Fix:** Updated `SlotTransitionStateMachine.onPlaybackNearlyFinished(DailySlate, String)` so valid parsed tokens from a mismatched date or replaced slot return `KeepPlaying` (ignoring stale callbacks without corrupting the active stream), while malformed/null tokens continue recovering to loop #1 of the active slot.
+  - **Build (`pom.xml`, `core/pom.xml`):** Added Jackson BOM (`2.18.2`) and `jackson-databind` to `core` for safe JSON payload construction.
+  - **Ports (`com.morningdj.core.port`):** Added `SlateRepository`, `TrackHistoryRepository`, `PreviewResolver`, `MusicDiscoveryProvider`, `YouTubeFeedbackWriter`, and `NotificationSender` (`NotificationResult`).
+  - **Resilient HTTP (`com.morningdj.core.http`):** Added testable `HttpTransport` + `JdkHttpTransport` (`java.net.http.HttpClient`), `HttpRequestData`, `HttpResponseData`, `RetryPolicy`, and `ResilientHttpClient` (bounded exponential backoff on `429`/`5xx`/`IOException` honoring capped `Retry-After`, immediate return on non-retryable `4xx`, and proper interrupt flag restoration).
+  - **Telegram Notifier (`com.morningdj.core.notify`):** Added `TelegramConfig` and `TelegramNotificationSender` implementing the approved HTML template (escaping `&`, `<`, `>`, `"`, `'` via `TextEscapers.escapeHtml`), search-link fallback when `youtubeVideoId` is absent, operational OAuth/failure alerts, and non-blocking error handling.
+  - **Tests & Docs:** Added 9 new JUnit 5 tests (`ResilientHttpClientTest`, `TelegramNotificationSenderTest`, and stale-token regression test in `SlotTransitionStateMachineTest`) and updated `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`42` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 
