@@ -13,6 +13,7 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 - [x] Add Git hygiene rules (`GEMINI.md`, `project-rules.md`, `project-memory-and-learning` skill): pre-push file audit, commit-time doc sync, and continuous feature/repo updates
 - [x] Add no-direct-push-to-`master` branching rule (cut branch from `master`, push branch / merge via PR for easy rollbacks)
 - [x] Add automated PR creation, Files Changed audit, Correct-File Verification Gate, PR Review, and `--merge` auto-merge workflow targeting `main`
+- [x] Create chronological handoff log (`docs/HISTORY.md`) and enforce type-tailored PR descriptions (`feat`/`fix`/`docs`/`chore`) + detailed PR review comments
 - [x] Create unified pre-development specification and mistake-prevention audit (`docs/PROJECT_SPEC.md`)
 - [x] Research zero-cost architecture optimizations, standard patterns, tech alternatives, and optional enhancements (`docs/ARCHITECTURE_OPTIONS.md`)
 - [ ] Set `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` as active workspace in Antigravity

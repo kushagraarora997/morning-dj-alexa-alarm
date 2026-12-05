@@ -1,0 +1,79 @@
+# Morning DJ — Chronological Project History & Agent Handoff Log
+
+Purpose: Complete, append-only record of every step, architectural decision, rule update, Pull Request, and commit made in **Morning DJ**. If the user closes Gemini or starts a fresh session with a brand-new agent, reading this file reconstructs the full project timeline and reasoning so nothing is lost or repeated.
+
+---
+
+## 1. Cold-Start Agent Onboarding (Read Order for Any New Session)
+
+Before writing code or making architectural decisions in a new session, read in this order:
+1. [GEMINI.md](../GEMINI.md) & [project-rules.md](../.agents/rules/project-rules.md) — always-active constraints, Free Tier limits, Java 21 patterns, and PR/Git rules.
+2. [HISTORY.md](HISTORY.md) *(this file)* — exact timeline of what was already decided, built, and merged.
+3. [PROJECT_SPEC.md](PROJECT_SPEC.md) — end-to-end functional specification, state machine, quotas, and pre-dev risk register.
+4. [ARCHITECTURE_OPTIONS.md](ARCHITECTURE_OPTIONS.md) — approved design patterns, SnapStart/ARM64/Single-Table DynamoDB/ListenBrainz choices, and zero-cost optional enhancements.
+5. [MEMORY.md](MEMORY.md), [MISTAKES.md](MISTAKES.md), [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md), [TODO.md](TODO.md), and [TESTS.md](TESTS.md).
+
+---
+
+## 2. Current Project State Snapshot
+
+- **GitHub Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
+- **Active Default Branch:** `main` (never commit/push directly to `main` or `master`; always use feature branches + PRs).
+- **Development Phase:** **Phase 0 Complete (Planning, Rules, Architecture & Pre-Dev Audit)** — multi-module Maven skeleton (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`) exists; **no production Java business classes written yet**.
+- **Local Toolchain Note:** Default `JAVA_HOME` is `JDK 11.0.2`; JDK 25 is installed (switch `JAVA_HOME` to JDK 21/25 before `mvn test` since `pom.xml` sets `<maven.compiler.release>21</maven.compiler.release>`).
+
+---
+
+## 3. Chronological Timeline of Steps, Decisions & PRs
+
+### 2026-12-05 — Phase 0: Initial Architecture, Skeleton & Repository Bootstrap
+- **Commit `41e7ac8`** — *A new project idea to implement for morning alexa dj alarm*
+  - Established the core product design: **$0/month, 100% official-API Java 21** morning wake-up system combining **YouTube Music** (taste source + save destination), **Last.fm/MusicBrainz** (discovery + anti-AI filtering), **iTunes/Deezer** (legal 30-second HTTPS previews), **AWS Always Free Tier** (EventBridge + Java 21 Lambdas + Provisioned DynamoDB `<= 25 RCU/WCU` + SSM), **Private Alexa Skill (`AudioPlayer` 2x–3x loop + Skip/Save voice feedback)**, and **Telegram Bot API** notifications.
+  - Created Maven multi-module skeleton (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `GEMINI.md`, `.agents/rules/project-rules.md`, 4 `.agents/skills/`, `docs/` (`MEMORY.md`, `KNOWLEDGE_BASE.md`, `MISTAKES.md`, `TODO.md`, `TESTS.md`), and PNG + Mermaid diagrams under `docs/architecture-diagrams/`.
+- **Commits `bdfadcb`, `44f0241`** — *Configure GitHub origin remote & relative doc links*
+  - Pointed `origin` to `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`, replaced local `file:///` paths in `README.md` and `docs/architecture-diagrams/README.md` with relative links, and pushed initial `main`.
+- **Commit `e4b478e`** — *Add Git hygiene, commit-time doc sync, and continuous repo update rules*
+  - Added Section 7 in `GEMINI.md` and matching rules in `.agents/rules/project-rules.md` + `project-memory-and-learning` skill requiring pre-push file audits (`git status` + `git diff --cached --stat`), zero secret/artifact leakage, commit-time doc sync, and incremental verified delivery.
+
+### 2026-12-05 — PR #1: Branch-Per-Feature & Atomic Rollback Workflow
+- **Branch:** `chore/branch-workflow-rule` (`64f19db`) -> **PR #1** merged into `main` (`21606f8`, `2026-12-05T10:07:32Z`).
+- **Why:** User requested never pushing directly to the primary branch—always cutting a branch and integrating via PR so rollbacks remain clean and atomic.
+- **Outcome:** Updated `GEMINI.md`, `project-rules.md`, `SKILL.md`, `MEMORY.md`, and `TODO.md`.
+
+### 2026-12-05 — PR #2: Pre-Dev Spec, Architecture Research & YouTube API Rationale
+- **Branch:** `docs/project-spec-blueprint` (`500289e`) -> `docs/architecture-research` (`2293bec`, `08f9e9d`) -> **PR #2** merged into `main` (`6c0bd76`, `2026-12-05T10:18:55Z`).
+- **Why & Key Decisions Made:**
+  1. Created [PROJECT_SPEC.md](PROJECT_SPEC.md) consolidating flows, quotas, state machine, and pre-dev traps (Google OAuth 7-day expiry in `"Testing"` mode, Alexa `PlaybackNearlyFinished` no-speech rule, Alexa 8s timeout mitigation via pre-resolving `youtubeVideoId` at night, UTC vs. IST `Clock` injection, SSML/HTML escaping).
+  2. Created [ARCHITECTURE_OPTIONS.md](ARCHITECTURE_OPTIONS.md) after researching zero-cost improvements:
+     - **Deezer preview URL expiry trap:** Deezer `dzcdn.net` URLs embed short-lived `hdnea` tokens—store `(previewProvider, providerTrackId)` and refresh dynamically at wake-up time instead of relying on stale 2:00 AM URLs.
+     - **Java 21 + ARM64 + SnapStart (`$0` surcharge):** Deploy `ap-south-1` on `arm64` with SAM `AutoPublishAlias: live` (SnapStart does not apply to `$LATEST`).
+     - **Single-table DynamoDB (`5 RCU / 5 WCU`) + `SLATE#LATEST` pointer:** Halves table overhead and avoids `Scan`.
+     - **ListenBrainz (`api.listenbrainz.org`):** Free, keyless open discovery provider alongside Last.fm + MusicBrainz.
+     - **Zero-cost optional enhancements cataloged:** Echo Show/Alexa App `StandardCard`, 1-sentence DJ reason intro, Weekday/Weekend mood profile, `IdentifySongIntent`, `RepeatIntent`, Telegram failure/OAuth-expiry alerts, Sunday Weekly Digest, Google Takeout seed importer.
+  3. Clarified & documented **why YouTube alone cannot power Alexa playback or similarity discovery:** YouTube Data API v3 provides metadata only (never audio streams, ToS bans extraction), Echo has no official YT Music skill, and Google removed `search.list(relatedToVideoId=...)` + Watch History from the API.
+
+### 2026-12-05 — PR #3: Automated PR, Files-Changed Gate, Review & Auto-Merge
+- **Branch:** `chore/auto-pr-review-merge-workflow` (`440ca43`) -> **PR #3** merged into `main` (`7b82473`, `2026-12-05T10:21:48Z`).
+- **Why:** User asked the agent to handle PR creation, review, files-changed verification, correct-file gating, and merging via `gh` CLI (`gh v2.95.0`, logged in as `kushagraarora997`), and aligned the base branch to `main` (the actual GitHub default branch).
+- **Outcome:** Executed full 5-step pipeline on PR #3 and codified it in `GEMINI.md`, `project-rules.md`, `SKILL.md`, `MEMORY.md`, `TODO.md`, and `PROJECT_SPEC.md`.
+
+### 2026-12-05 — PR #4: Persistent History Log, Tailored PR Descriptions & Mandatory PR Review Comments
+- **Branch:** `docs/history-log-and-pr-review-rules` (in progress).
+- **Why:** User requested that:
+  1. Every PR description/title be tailored specifically to its change type (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`).
+  2. Every PR receive substantive **review comments** (`gh pr review --comment`), not bare rubber-stamps.
+  3. All steps and decisions be recorded chronologically in `docs/HISTORY.md` so any future session/agent can immediately understand the project's full history and troubleshoot issues if Gemini is closed.
+
+---
+
+## 4. Entry Template for Future PRs & Milestones
+
+Append a concise entry here before committing/merging any new branch:
+
+```markdown
+### YYYY-MM-DD — PR #<N>: <Short Title>
+- **Branch / Type:** `<branch-name>` (`feat` / `fix` / `docs` / `chore`) -> merged into `main` (`<merge-commit-sha>`).
+- **Why / Context:** <Problem solved or feature added>
+- **Key Decisions & Changes:** <Files/modules/behaviors changed and important trade-offs>
+- **Verification:** <Tests/commands observed passing (e.g., `mvn test`, `gh pr diff`, Simulator)>
+```
