@@ -33,7 +33,7 @@ Last Updated: 2026-12-05
 - **Project Working Name:** **Morning DJ** (folder: `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj`; GitHub repo: `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`).
 - **Current Phase:** Planning & Project Structure Ready (multi-module Maven + Git initialized; no Java business code written yet).
 - **Local Toolchain Verified:** Maven `3.9.16`, Git `2.51.2`, default `JAVA_HOME` is JDK `11.0.2` (JDK `20` and JDK `25` also installed—use JDK 25 or install JDK 21 when compiling `--release 21` for AWS Lambda `java21`).
-- **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries).
+- **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries); **Git hygiene & continuous repo sync** (audit `git status` + `git diff --cached` to block incorrect/secret/junk files before commit/push, sync docs on every commit, and keep adding tested features and pushing to `origin/main`).
 - **Project Layout & Artifacts:**
   - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`
   - `docs/architecture-diagrams/01-overall-system-architecture.png`

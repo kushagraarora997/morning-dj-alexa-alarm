@@ -11,4 +11,8 @@
   - Model Alexa playback slots (`PRIMARY`, `BACKUP_2`, `BACKUP_3`) and loop counts (`1..3`) as an explicit state machine with defensive token parsing and fallback defaults.
   - Make cron runs (`DailySlate` generation) and voice actions (`SaveSongIntent`, `NextIntent`) idempotent so duplicate EventBridge/Alexa retries never double-notify, double-insert playlist items, or corrupt state.
   - Enforce explicit HTTP timeouts, bounded exponential backoff on transient `429`/`5xx` errors, HTML/JSON escaping, and null/empty-collection guards on every external integration.
+- **Git Hygiene, Commit-Time Docs & Repo Sync:**
+  - Audit `git status` and `git diff --cached --stat` before every commit/push—block secrets, credentials, `target/` build outputs, scratch/temp files, or any incorrect/unrelated file from reaching GitHub, and keep `.gitignore` up to date.
+  - Include synchronized updates to `README.md`, `docs/` (`TODO.md`, `MEMORY.md`, `KNOWLEDGE_BASE.md`, `MISTAKES.md`, `TESTS.md`), and `.agents/` skills/rules in every commit that changes project behavior, architecture, or status.
+  - Keep building features incrementally with passing tests (`mvn test`) and push verified commits to `origin/main` so the GitHub repository stays continuously up to date.
 

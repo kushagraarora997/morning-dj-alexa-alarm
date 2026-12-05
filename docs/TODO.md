@@ -10,6 +10,7 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 - [x] Add standard-patterns & edge-case prevention rule (`GEMINI.md`, `project-rules.md`, `KNOWLEDGE_BASE.md`, `TESTS.md`)
 - [x] Organize multi-module Maven skeleton, Git repo, `docs/`, and `infra/` directory structure
 - [x] Configure GitHub remote (`https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`) and push rules, markdown docs, and architecture diagrams
+- [x] Add Git hygiene rules (`GEMINI.md`, `project-rules.md`, `project-memory-and-learning` skill): pre-push file audit, commit-time doc sync, and continuous feature/repo updates
 - [ ] Set `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` as active workspace in Antigravity
 - [ ] Configure `JAVA_HOME` to JDK 21 (or JDK 25 for `--release 21` bytecode) instead of default JDK 11.0.2 before compiling Java 21 code
 - [ ] **Google Cloud Console:** Create project, enable **YouTube Data API v3**, configure OAuth 2.0 Desktop/Web credentials, and generate initial refresh token (with `youtube.force-ssl` or `youtube` scope)
