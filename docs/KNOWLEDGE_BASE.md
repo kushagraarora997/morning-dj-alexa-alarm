@@ -8,6 +8,9 @@ Verified technical reference for APIs, constraints, architecture, and templates 
 
 - **Auth:** OAuth 2.0 (Google Cloud Project in **Testing** mode — add only your own Google account as a Test User). Note: Google apps in "Testing" mode may expire refresh tokens every 7 days unless published to "In Production" (still private/unverified for personal use up to 100 users—keep this in mind when setting up OAuth!).
 - **Quota:** 10,000 units/day free.
+- **Why YouTube Alone Cannot Power Alexa Playback or Similarity Discovery:**
+  - **No Audio Stream URLs:** YouTube Data API v3 returns metadata only—never raw `.mp3`/`.m4a` stream URLs (and YouTube ToS prohibits extracting/streaming raw audio outside official embedded players). Alexa `AudioPlayer` only accepts direct HTTPS audio streams, and Amazon Echo has **no official YouTube Music skill**. That is why **iTunes / Deezer** provide the legal 30-second HTTPS audio preview on Echo while **YouTube Music** remains the taste source and save destination.
+  - **No Similarity / Feed APIs:** Google deprecated & removed `search.list(relatedToVideoId=...)` and does not expose personal YT Music "Home/Discover" feeds or Watch History (`HL`). Using `search.list` for discovery would also burn 100 units/call and mix non-music/AI uploads, whereas Last.fm / ListenBrainz / MusicBrainz give clean music similarity + human listener verification at 0 YouTube quota cost.
 - **Key Read Endpoints:**
   - `channels.list(part=contentDetails, mine=true)` (1 unit) -> get `contentDetails.relatedPlaylists.likes` (`LL...`).
   - `playlists.list(part=snippet,contentDetails, mine=true)` (1 unit) -> list user's YouTube Music playlists.

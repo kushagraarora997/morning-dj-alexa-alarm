@@ -13,6 +13,7 @@ Last Updated: 2026-12-05
 - **Hard Constraints:**
   - **Zero ban risk / 100% Official APIs only** (explicitly rejected scraping/Seal/`yt-dlp` once informed of ban & ToS risks).
   - **No AI-generated songs** allowed in recommendations.
+  - **Why iTunes/Deezer + Last.fm/ListenBrainz/MusicBrainz are paired with YouTube:** YouTube Data API v3 provides no raw audio stream URLs (and Alexa has no official YouTube Music skill), and Google removed `relatedToVideoId` + Watch History from the API—so YouTube handles taste reads + saving likes/playlists, Last.fm/ListenBrainz/MusicBrainz handle similarity + anti-AI verification, and iTunes/Deezer supply legal HTTPS 30-second preview streams for Echo.
 
 ## 2. Locked-In Product Behavior
 1. **Nightly Recommendation Job (Cloud Cron):**
