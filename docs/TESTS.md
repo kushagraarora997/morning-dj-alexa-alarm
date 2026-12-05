@@ -1,6 +1,6 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Phase 1 Slice 1 (`core` domain, date/mood resolver, state machine, token parser, and SSML/HTML escapers) is active and verified via `mvn clean test` (33 JUnit 5 tests passing). Remaining items below map to upcoming slices and end-to-end cloud/Echo verification checks.
+Phase 1 Slices 1 & 2 (`core` domain, state machine, ports, resilient HTTP client, and Telegram Bot API notifier) are verified via `mvn clean test` (42 JUnit 5 tests passing). Remaining items below map to upcoming slices and end-to-end cloud/Echo verification checks.
 
 ---
 
@@ -10,8 +10,9 @@ Phase 1 Slice 1 (`core` domain, date/mood resolver, state machine, token parser,
 - [x] `DailySlateTest` (4 tests): rejects matching `genreCluster` between Pick #1 and Backup #2, rejects non-HTTPS preview URLs, preserves `SAVED` feedback when later marked skipped, enforces unmodifiable slot map
 - [x] `PlaybackTokenTest` (13 tests): encodes/round-trips `yyyy-MM-dd|SLOT|loopCount`, enforces `loopCount >= 1`, safely recovers null/blank/malformed tokens via `parseOrDefault` without throwing
 - [x] `SlateDateResolverTest` (8 tests): resolves `2026-12-04T20:30:00Z` to `2026-12-05` (`02:00 IST`, `WEEKEND_CHILL`) and verifies weekday/weekend mood mapping across all 7 days
-- [x] `SlotTransitionStateMachineTest` (6 tests): launch + missing-slate handling, 3x preview loop cap (never loop 4), malformed/null token recovery, `PRIMARY -> BACKUP_2 -> BACKUP_3 -> stop` exhaustion, `PlaybackFailed -> BACKUP_3` recovery, and idempotent save (`alreadySaved` guard)
+- [x] `SlotTransitionStateMachineTest` (7 tests): launch + missing-slate handling, 3x preview loop cap (never loop 4), malformed/null token recovery, stale-date/stale-slot `KeepPlaying` guard, `PRIMARY -> BACKUP_2 -> BACKUP_3 -> stop` exhaustion, `PlaybackFailed -> BACKUP_3` recovery, and idempotent save (`alreadySaved` guard)
 - [x] `TextEscapersTest` (2 tests): escapes `&`, `<`, `>`, `"`, `'` safely for Alexa SSML (`&apos;`) and Telegram HTML (`&#39;`), plus null/empty input handling
+- [x] `ResilientHttpClientTest` (4 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, and `InterruptedException` flag restoration
 
 ### 1.1 YouTube Music Filter (`YouTubeLibraryReaderTest`)
 - [ ] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
@@ -34,10 +35,10 @@ Phase 1 Slice 1 (`core` domain, date/mood resolver, state machine, token parser,
 - [ ] Guarantees **Backup #2** belongs to a **different genre/vibe cluster** than **Pick #1**
 - [ ] Always populates Pick #1, Backup #2, and Backup #3 when >= 3 valid candidates exist
 
-### 1.5 Telegram Notification Template (`TelegramNotificationSenderTest`)
-- [ ] Escapes special HTML characters (`<`, `>`, `&`) in track title/artist so Telegram API never returns `400 Bad Request`
-- [ ] Formats the full `https://music.youtube.com/watch?v=...` link and playlist confirmation cleanly
-- [ ] Handles HTTP non-2xx errors gracefully without crashing the Alexa Lambda response
+### 1.5 Telegram Notification Template (`TelegramNotificationSenderTest` — 4 tests)
+- [x] Escapes special HTML characters (`<`, `>`, `&`, `"`, `'`) in track title/artist/genre/reason so Telegram API never returns `400 Bad Request`
+- [x] Formats the full `https://music.youtube.com/watch?v=...` link (plus search-link fallback when video ID absent) and playlist confirmation cleanly
+- [x] Handles HTTP non-2xx errors and network `IOException` gracefully without crashing caller or failing Alexa response
 
 ---
 

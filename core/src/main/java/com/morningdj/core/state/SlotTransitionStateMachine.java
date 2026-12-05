@@ -9,7 +9,6 @@ import com.morningdj.core.state.PlaybackDecision.PlayTrack;
 import com.morningdj.core.state.PlaybackDecision.StopPlayback;
 import com.morningdj.core.state.PlaybackDecision.StopReason;
 
-import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -66,9 +65,11 @@ public final class SlotTransitionStateMachine {
      * Handles {@code AudioPlayer.PlaybackNearlyFinished} by enqueueing the next 30-second loop
      * up to {@link #maxLoops}, or stopping cleanly once the ceiling is reached.
      *
-     * <p>Malformatted or null tokens recover safely to loop #1 of the active slot.</p>
+     * <p>Malformatted or null tokens recover safely to loop #1 of the active slot.
+     * Valid tokens belonging to an older slate date or previously replaced slot are ignored with
+     * {@link KeepPlaying} so out-of-order callbacks cannot enqueue the wrong track.</p>
      */
-    public SlateTransition onPlaybackNearlyFinished(DailySlate slate, String rawToken, LocalDate fallbackDate) {
+    public SlateTransition onPlaybackNearlyFinished(DailySlate slate, String rawToken) {
         if (slate == null) {
             return SlateTransition.of(null, new StopPlayback(StopReason.NO_SLATE_AVAILABLE));
         }
@@ -76,11 +77,18 @@ public final class SlotTransitionStateMachine {
             return SlateTransition.of(slate, new StopPlayback(StopReason.SLOTS_EXHAUSTED));
         }
 
-        PlaybackToken currentToken = PlaybackToken.parseOrDefault(
-                rawToken,
-                fallbackDate != null ? fallbackDate : slate.date(),
+        Optional<PlaybackToken> parsed = PlaybackToken.tryParse(rawToken);
+        if (parsed.isPresent()) {
+            PlaybackToken token = parsed.get();
+            if (!token.date().equals(slate.date()) || token.slot() != slate.activeSlot()) {
+                return SlateTransition.of(slate, new KeepPlaying(slate.activeTrack()));
+            }
+        }
+
+        PlaybackToken currentToken = parsed.orElseGet(() -> PlaybackToken.initial(
+                slate.date(),
                 slate.activeSlot()
-        );
+        ));
 
         if (currentToken.loopCount() >= maxLoops) {
             return SlateTransition.of(slate, new StopPlayback(StopReason.MAX_LOOPS_REACHED));

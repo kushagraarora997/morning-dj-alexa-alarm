@@ -32,9 +32,10 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 
 ## Phase 1: Java 21 Maven Project Scaffolding
 - [x] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
-- [/] Configure lightweight dependencies (`junit-jupiter` added to `core`; `java.net.http.HttpClient`, Jackson, AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, Google YouTube API client or clean REST client, and Mockito remaining)
+- [/] Configure lightweight dependencies (`junit-jupiter` and `jackson-databind` added to `core`, `java.net.http.HttpClient` transport wired; AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, and YouTube REST client remaining)
 - [x] Define core domain models, state machine, clock resolver & escapers (`TrackSlot`, `PreviewProvider`, `PreviewReference`, `TrackCandidate`, `FeedbackAction`, `MorningMood`, `SlotState`, `DailySlate`, `PlaybackToken`, `SlateDateResolver`, `PlaybackDecision`, `SlateTransition`, `SlotTransitionStateMachine`, `TextEscapers`)
-- [ ] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template
+- [x] Define core port interfaces & shared resilient HTTP client (`SlateRepository`, `TrackHistoryRepository`, `PreviewResolver`, `MusicDiscoveryProvider`, `YouTubeFeedbackWriter`, `NotificationSender`, `ResilientHttpClient`)
+- [x] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template (with `sendOperationalAlert`)
 
 ---
 

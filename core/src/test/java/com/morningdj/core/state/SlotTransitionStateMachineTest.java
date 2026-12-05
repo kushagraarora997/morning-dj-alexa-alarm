@@ -47,17 +47,17 @@ class SlotTransitionStateMachineTest {
     void loopsUpToThreeTimesThenStopsWithoutFourthLoop() {
         DailySlate slate = sampleSlate().markActivePlayed();
 
-        SlateTransition loop2 = machine.onPlaybackNearlyFinished(slate, "2026-12-05|PRIMARY|1", DATE);
+        SlateTransition loop2 = machine.onPlaybackNearlyFinished(slate, "2026-12-05|PRIMARY|1");
         EnqueueLoop enqueue2 = assertInstanceOf(EnqueueLoop.class, loop2.decision());
         assertEquals(2, enqueue2.nextToken().loopCount());
         assertEquals("2026-12-05|PRIMARY|1", enqueue2.expectedPreviousToken().encode());
 
-        SlateTransition loop3 = machine.onPlaybackNearlyFinished(slate, enqueue2.nextToken().encode(), DATE);
+        SlateTransition loop3 = machine.onPlaybackNearlyFinished(slate, enqueue2.nextToken().encode());
         EnqueueLoop enqueue3 = assertInstanceOf(EnqueueLoop.class, loop3.decision());
         assertEquals(3, enqueue3.nextToken().loopCount());
         assertEquals("2026-12-05|PRIMARY|2", enqueue3.expectedPreviousToken().encode());
 
-        SlateTransition after3 = machine.onPlaybackNearlyFinished(slate, enqueue3.nextToken().encode(), DATE);
+        SlateTransition after3 = machine.onPlaybackNearlyFinished(slate, enqueue3.nextToken().encode());
         StopPlayback stop = assertInstanceOf(StopPlayback.class, after3.decision());
         assertEquals(StopReason.MAX_LOOPS_REACHED, stop.reason());
     }
@@ -66,13 +66,13 @@ class SlotTransitionStateMachineTest {
     void malformedTokenOnNearlyFinishedRecoversSafelyWithoutThrowing() {
         DailySlate slate = sampleSlate().skipActiveAndSwitchTo(TrackSlot.BACKUP_2);
 
-        SlateTransition recovered = machine.onPlaybackNearlyFinished(slate, "corrupt|token|bad", DATE);
+        SlateTransition recovered = machine.onPlaybackNearlyFinished(slate, "corrupt|token|bad");
         EnqueueLoop enqueue = assertInstanceOf(EnqueueLoop.class, recovered.decision());
         assertEquals(TrackSlot.BACKUP_2, enqueue.nextToken().slot());
         assertEquals(2, enqueue.nextToken().loopCount());
         assertEquals("Khudi", enqueue.track().title());
 
-        SlateTransition nullToken = machine.onPlaybackNearlyFinished(slate, null, DATE);
+        SlateTransition nullToken = machine.onPlaybackNearlyFinished(slate, null);
         EnqueueLoop enqueueFromNull = assertInstanceOf(EnqueueLoop.class, nullToken.decision());
         assertEquals(new PlaybackToken(DATE, TrackSlot.BACKUP_2, 2), enqueueFromNull.nextToken());
     }
@@ -141,6 +141,19 @@ class SlotTransitionStateMachineTest {
         SlateTransition nextAfterSavedBackup3 = machine.onNextOrChangeSong(savedBackup3);
         assertEquals(FeedbackAction.SAVED, nextAfterSavedBackup3.updatedSlate().slotState(TrackSlot.BACKUP_3).feedback());
         assertEquals(new StopPlayback(StopReason.SLOTS_EXHAUSTED), nextAfterSavedBackup3.decision());
+    }
+
+    @Test
+    void validStaleSlotOrDateTokenIsIgnoredWithoutCorruptingActiveTrack() {
+        DailySlate onBackup2 = sampleSlate().skipActiveAndSwitchTo(TrackSlot.BACKUP_2);
+
+        SlateTransition staleSlot = machine.onPlaybackNearlyFinished(onBackup2, "2026-12-05|PRIMARY|1");
+        KeepPlaying keepAfterStaleSlot = assertInstanceOf(KeepPlaying.class, staleSlot.decision());
+        assertEquals("Khudi", keepAfterStaleSlot.track().title());
+
+        SlateTransition staleDate = machine.onPlaybackNearlyFinished(onBackup2, "2026-12-04|BACKUP_2|1");
+        KeepPlaying keepAfterStaleDate = assertInstanceOf(KeepPlaying.class, staleDate.decision());
+        assertEquals("Khudi", keepAfterStaleDate.track().title());
     }
 
     private static DailySlate sampleSlate() {
