@@ -16,6 +16,8 @@ morning-dj/
 ├── alexa-lambda/                    # Private Alexa Custom Skill Lambda (ASK SDK v2)
 ├── infra/                           # AWS SAM / CloudFormation deployment templates
 └── docs/
+    ├── PROJECT_SPEC.md              # Unified pre-dev specification, flows & mistake-prevention blueprint
+    ├── ARCHITECTURE_OPTIONS.md      # Design patterns, tech comparisons & zero-cost enhancements
     ├── TODO.md                      # Step-by-step build roadmap
     ├── MEMORY.md                    # Project decisions & preferences
     ├── KNOWLEDGE_BASE.md            # Verified API specs, quotas, patterns & Telegram template
@@ -26,6 +28,8 @@ morning-dj/
 
 ## Documentation & Diagrams
 
+- [Project Specification & Pre-Dev Blueprint](docs/PROJECT_SPEC.md)
+- [Architecture Options & Enhancements](docs/ARCHITECTURE_OPTIONS.md)
 - [System Architecture Diagrams](docs/architecture-diagrams/README.md)
 - [To-Do Roadmap](docs/TODO.md)
 - [Knowledge Base](docs/KNOWLEDGE_BASE.md)

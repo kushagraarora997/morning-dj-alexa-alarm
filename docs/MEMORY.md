@@ -13,6 +13,7 @@ Last Updated: 2026-12-05
 - **Hard Constraints:**
   - **Zero ban risk / 100% Official APIs only** (explicitly rejected scraping/Seal/`yt-dlp` once informed of ban & ToS risks).
   - **No AI-generated songs** allowed in recommendations.
+  - **Why iTunes/Deezer + Last.fm/ListenBrainz/MusicBrainz are paired with YouTube:** YouTube Data API v3 provides no raw audio stream URLs (and Alexa has no official YouTube Music skill), and Google removed `relatedToVideoId` + Watch History from the API—so YouTube handles taste reads + saving likes/playlists, Last.fm/ListenBrainz/MusicBrainz handle similarity + anti-AI verification, and iTunes/Deezer supply legal HTTPS 30-second preview streams for Echo.
 
 ## 2. Locked-In Product Behavior
 1. **Nightly Recommendation Job (Cloud Cron):**
@@ -36,6 +37,8 @@ Last Updated: 2026-12-05
 - **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries); **Git hygiene & branch-per-feature workflow** (audit `git status` + `git diff --cached` before commit/push, sync docs on every commit, never push directly to `master`—always cut a branch and push/PR into `master` for easy rollbacks).
 - **Project Layout & Artifacts:**
   - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`
+  - `docs/PROJECT_SPEC.md` (unified pre-development specification, data contracts, risk register, and readiness gates)
+  - `docs/ARCHITECTURE_OPTIONS.md` (design patterns blueprint, tech stack comparison, SnapStart/ARM64/single-table DynamoDB/ListenBrainz research, and zero-cost optional enhancements)
   - `docs/architecture-diagrams/01-overall-system-architecture.png`
   - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png`
   - `docs/architecture-diagrams/README.md` (with editable Mermaid diagrams)
