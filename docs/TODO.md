@@ -50,9 +50,9 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 ---
 
 ## Phase 3: Discovery, Anti-AI Filter & Recommendation Engine
-- [ ] Implement `LastFmClient` and `MusicBrainzClient` for similar-track discovery and genre/mood tagging
-- [ ] Implement `PreviewResolver` (`iTunes Search API` primary + `Deezer API` fallback) to fetch official 30s HTTPS preview URLs
-- [ ] Implement **Anti-AI-Generated Song Filter** (require verified catalog release + real listener/scrobble threshold + keyword/channel checks)
+- [x] Implement `LastFmDiscoveryClient` (`LastFmConfig`), `RateLimiter`, and `MusicBrainzClient` (`MusicBrainzConfig`, `ReleaseVerifier`) for similar-track discovery, listener enrichment, and <= 1 req/sec release verification
+- [x] Implement `PreviewResolver` chain (`ItunesPreviewResolver` primary + `DeezerPreviewResolver` fallback + `ChainedPreviewResolver` with `refreshPreview` and `TrackTextNormalizer`)
+- [x] Implement **Anti-AI-Generated Song Filter** (`AntiAiFilter`: word-bounded AI-slop regex, listener threshold, HTTPS preview requirement, and release verification)
 - [ ] Implement **Wake-Up Scoring & Slate Builder**:
   - [ ] Exclude tracks in cooldown window or previously skipped/disliked
   - [ ] Select **Pick #1** (highest wake-up score)
