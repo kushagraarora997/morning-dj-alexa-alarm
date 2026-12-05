@@ -31,9 +31,9 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 ---
 
 ## Phase 1: Java 21 Maven Project Scaffolding
-- [ ] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
-- [ ] Configure lightweight dependencies (`java.net.http.HttpClient`, Jackson, AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, Google YouTube API client or clean REST client, JUnit 5 + Mockito)
-- [ ] Define core domain models (`TrackCandidate`, `DailySlate`, `PlaybackState`, `FeedbackAction`, `TasteProfile`)
+- [x] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
+- [/] Configure lightweight dependencies (`junit-jupiter` added to `core`; `java.net.http.HttpClient`, Jackson, AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, Google YouTube API client or clean REST client, and Mockito remaining)
+- [x] Define core domain models, state machine, clock resolver & escapers (`TrackSlot`, `PreviewProvider`, `PreviewReference`, `TrackCandidate`, `FeedbackAction`, `MorningMood`, `SlotState`, `DailySlate`, `PlaybackToken`, `SlateDateResolver`, `PlaybackDecision`, `SlateTransition`, `SlotTransitionStateMachine`, `TextEscapers`)
 - [ ] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template
 
 ---
