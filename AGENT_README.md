@@ -8,7 +8,7 @@
 
 - **Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
 - **Local Workspace Root:** `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` *(make sure VS Code / Antigravity opens this folder as the active workspace, not a subfolder like `.agents\rules`)*.
-- **Active Default Branch:** `main` (PRs #1–#4 merged cleanly).
+- **Active Default Branch:** `main` (PRs #1–#5+ merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for latest).
 - **Current Phase:** **Phase 0 Complete (Planning, Rules, Architecture, Pre-Dev Audit & Toolchain Verified).**
   - Multi-module Maven skeleton exists (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`).
   - **Zero production Java classes or JUnit tests written yet** — Phase 1 coding has **not** started yet.
