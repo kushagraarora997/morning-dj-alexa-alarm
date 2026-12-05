@@ -40,12 +40,12 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 ---
 
 ## Phase 2: Official YouTube Data API v3 Integration
-- [ ] Implement OAuth 2.0 access-token refresher (reading/updating tokens in AWS SSM Parameter Store / local env)
-- [ ] Implement `YouTubeLibraryReader`: fetch `LL` Liked playlist + user YT Music playlists, filter out non-music videos (`categoryId == 10`)
-- [ ] Implement `YouTubeFeedbackWriter`:
-  - [ ] `likeVideo(videoId)` via `videos.rate`
-  - [ ] `addToDiscographyPlaylist(videoId, playlistId)` via `playlistItems.insert`
-  - [ ] `resolveYouTubeVideoId(artist, title)` (cached in DynamoDB to conserve 100-unit `search.list` quota!)
+- [x] Implement OAuth 2.0 access-token refresher (`YouTubeOAuthClient`, `YouTubeConfig`, `YouTubeOAuthException` reading env/config and sending Telegram operational alerts on `invalid_grant` / `401` expiry; AWS SSM Parameter loader wiring remaining in Slice 5/6)
+- [x] Implement `YouTubeLibraryReader`: fetch `LL` Liked playlist + user YT Music playlists, filter out non-music videos (`categoryId == "10"`), strip video/channel noise via `TrackTextNormalizer`
+- [x] Implement `YouTubeHttpFeedbackWriter` (`YouTubeFeedbackWriter`):
+  - [x] `likeVideo(videoId)` via `videos.rate`
+  - [x] `addToPlaylist(videoId, playlistName)` via `playlistItems.insert` (auto-creating private playlist once if absent)
+  - [x] `resolveVideoId(track)` checking pre-resolved/DynamoDB cache first to conserve 100-unit `search.list` quota
 
 ---
 
@@ -53,11 +53,11 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 - [x] Implement `LastFmDiscoveryClient` (`LastFmConfig`), `RateLimiter`, and `MusicBrainzClient` (`MusicBrainzConfig`, `ReleaseVerifier`) for similar-track discovery, listener enrichment, and <= 1 req/sec release verification
 - [x] Implement `PreviewResolver` chain (`ItunesPreviewResolver` primary + `DeezerPreviewResolver` fallback + `ChainedPreviewResolver` with `refreshPreview` and `TrackTextNormalizer`)
 - [x] Implement **Anti-AI-Generated Song Filter** (`AntiAiFilter`: word-bounded AI-slop regex, listener threshold, HTTPS preview requirement, and release verification)
-- [ ] Implement **Wake-Up Scoring & Slate Builder**:
-  - [ ] Exclude tracks in cooldown window or previously skipped/disliked
-  - [ ] Select **Pick #1** (highest wake-up score)
-  - [ ] Select **Backup #2** (explicitly from a *different* genre/energy cluster than Pick #1)
-  - [ ] Select **Backup #3** (safe familiar fallback)
+- [x] Implement **Wake-Up Scoring & Slate Builder (`RecommenderEngine`, `RecommenderConfig`):**
+  - [x] Exclude tracks in cooldown window (`30d`) or previously skipped/disliked via `TrackHistoryRepository`
+  - [x] Select **Pick #1** (highest wake-up score balancing mood tags + human listeners)
+  - [x] Select **Backup #2** (explicitly from a *different* genre/energy cluster than Pick #1)
+  - [x] Select **Backup #3** (safe familiar fallback) + idempotent `generateAndPersistTodaySlate` + YT ID pre-caching
 
 ---
 
