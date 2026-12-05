@@ -128,7 +128,7 @@ These traps were identified across [MISTAKES.md](MISTAKES.md), [KNOWLEDGE_BASE.m
 ## 7. Pre-Development Readiness Gates (Before Starting Phase 1 Code)
 
 Before writing the first Java source file in `core`, confirm or resolve these items from [TODO.md](TODO.md) and [MEMORY.md](MEMORY.md):
-- [ ] **GitHub Branch Cleanup:** Merge open rules/docs branches (`chore/branch-workflow-rule`, `docs/project-spec-blueprint`) into `master` and confirm `master` as the sole GitHub default branch.
+- [x] **GitHub Branch Baseline:** `main` is the active GitHub default branch (PRs #1 and #2 merged cleanly); stale feature/legacy branches should stay cleaned up after PR merges.
 - [ ] **Local Java 21 Toolchain:** Switch `JAVA_HOME` from `JDK 11.0.2` to JDK 21 (or JDK 25) and verify `mvn test` runs cleanly on the parent reactor.
 - [ ] **Product Preferences:** Confirm wake-up time, morning mood preference (upbeat vs. chill), loop count (`2x` vs `3x`), and target playlist name (`"Alexa Morning Discography"`).
 - [ ] **External Accounts & Credentials (kept outside Git):**
