@@ -14,5 +14,6 @@
 - **Git Hygiene, Commit-Time Docs & Repo Sync:**
   - Audit `git status` and `git diff --cached --stat` before every commit/push—block secrets, credentials, `target/` build outputs, scratch/temp files, or any incorrect/unrelated file from reaching GitHub, and keep `.gitignore` up to date.
   - Include synchronized updates to `README.md`, `docs/` (`TODO.md`, `MEMORY.md`, `KNOWLEDGE_BASE.md`, `MISTAKES.md`, `TESTS.md`), and `.agents/` skills/rules in every commit that changes project behavior, architecture, or status.
-  - Keep building features incrementally with passing tests (`mvn test`) and push verified commits to `origin/main` so the GitHub repository stays continuously up to date.
+  - Keep building features incrementally with passing tests (`mvn test`), commit on a dedicated feature/task branch (`feat/...`, `fix/...`, `chore/...`, `docs/...`), and push the branch to `origin` so the GitHub repository stays continuously up to date.
+  - **No Direct Push to `master`:** Never push directly to `master` (or `main`). Always cut a branch from `master`, push that branch, and integrate via Pull Request (or `--no-ff` merge commit when approved) so rollbacks are clean and atomic.
 

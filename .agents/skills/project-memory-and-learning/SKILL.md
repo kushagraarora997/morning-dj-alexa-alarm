@@ -16,7 +16,7 @@ Keep the project's persistent brain accurate and up to date across sessions.
 2. **Record Mistakes Immediately:** Whenever a command fails, an API behaves unexpectedly, or an assumption proves wrong, append an entry to `docs/MISTAKES.md` using its standard format (`Date`, `Context`, `Mistake / Trap`, `Root Cause`, `Rule / Prevention`).
 3. **Update Knowledge Base & Skills:** When discovering verified API limits, SDK patterns, or workarounds, document them concisely in `docs/KNOWLEDGE_BASE.md` or update the relevant skill under `.agents/skills/`.
 4. **Update Progress:** Mark completed items in `docs/TODO.md` and `docs/TESTS.md` only after running and observing actual verification checks.
-5. **Pre-Commit & Push Audit:** Whenever making a git commit, verify `git status` and `git diff --cached --stat` to ensure no incorrect, temporary, build-artifact, or secret files are staged, confirm all affected docs are included in the commit, and push verified changes to `origin/main`.
+5. **Pre-Commit & Branch Push Audit:** Never commit or push directly to `master` (or `main`). Always work on a dedicated branch (`feat/...`, `fix/...`, `docs/...`, `chore/...`), inspect `git status` and `git diff --cached --stat` to ensure no incorrect, temporary, build-artifact, or secret files are staged, confirm all affected docs are included in the commit, and push the branch (`origin/<branch>`) for PR/merge into `master` so rollbacks stay clean.
 
 ## Validation
 
