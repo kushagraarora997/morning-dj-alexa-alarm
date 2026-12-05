@@ -30,7 +30,7 @@ Every day, it solves one core routine without requiring an always-on home PC, Am
 | **Zero AI Slop** | Reject any candidate lacking verified real-artist/release signals (iTunes/Deezer + Last.fm/MusicBrainz) or playable HTTPS preview URL. | [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) |
 | **$0/Month AWS Always Free Tier** | Java 21 Lambdas (`recommender-lambda`, `alexa-lambda`), EventBridge Scheduler, SSM Standard Parameters, CloudWatch Logs **7-day retention**, and DynamoDB in **Provisioned Capacity** mode (`<= 25 RCU / 25 WCU` total — **never On-Demand**). | [GEMINI.md](../GEMINI.md), [infra/README.md](../infra/README.md) |
 | **Secrets Hygiene** | Never commit OAuth tokens, client secrets, API keys, or Telegram tokens to Git. Use env vars / AWS SSM Parameter Store. | [GEMINI.md](../GEMINI.md), [.gitignore](../.gitignore) |
-| **Git & Docs Discipline** | Never push directly to `master` (or `main`); cut a feature branch, audit `git status` + `git diff --cached --stat`, sync docs in every commit, and merge via PR / `--no-ff`. | [GEMINI.md](../GEMINI.md), [project-rules.md](../.agents/rules/project-rules.md) |
+| **Git & Docs Discipline** | Never push directly to `main` (or `master`); cut a feature branch, audit `git status` + `git diff --cached --stat`, sync docs + [HISTORY.md](HISTORY.md) in every commit, open a type-tailored PR, post detailed review comments, and merge via `--merge --delete-branch`. | [GEMINI.md](../GEMINI.md), [project-rules.md](../.agents/rules/project-rules.md) |
 
 ---
 
