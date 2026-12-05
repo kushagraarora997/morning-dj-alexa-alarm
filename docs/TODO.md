@@ -16,8 +16,9 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 - [x] Create chronological handoff log (`docs/HISTORY.md`) and enforce type-tailored PR descriptions (`feat`/`fix`/`docs`/`chore`) + detailed PR review comments
 - [x] Create unified pre-development specification and mistake-prevention audit (`docs/PROJECT_SPEC.md`)
 - [x] Research zero-cost architecture optimizations, standard patterns, tech alternatives, and optional enhancements (`docs/ARCHITECTURE_OPTIONS.md`)
-- [ ] Set `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` as active workspace in Antigravity
-- [ ] Configure `JAVA_HOME` to JDK 21 (or JDK 25 for `--release 21` bytecode) instead of default JDK 11.0.2 before compiling Java 21 code
+- [x] Verify installed JDK 27 (`C:\Program Files\Java\jdk-27`) compiling `--release 21` via Maven (`mvn clean test`) and create root `AGENT_README.md` handoff guide
+- [ ] Set `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` as active workspace in Antigravity / VS Code after restart
+- [ ] Set system `JAVA_HOME` to `C:\Program Files\Java\jdk-27` (verified compatible with `--release 21` for AWS Lambda `java21`; currently unset so bare `mvn` defaults to JDK 11.0.2)
 - [ ] **Google Cloud Console:** Create project, enable **YouTube Data API v3**, configure OAuth 2.0 Desktop/Web credentials, and generate initial refresh token (with `youtube.force-ssl` or `youtube` scope)
 - [ ] **YouTube Music:** Create (or let code auto-create) playlist `"Alexa Morning Discography"`
 - [ ] **Last.fm:** Create free developer API key for track similarity & real-artist verification
