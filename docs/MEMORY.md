@@ -32,7 +32,10 @@ Last Updated: 2026-12-05
 
 ## 3. Current Phase & Open Decisions
 - **Project Working Name:** **Morning DJ** (folder: `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj`; GitHub repo: `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`).
-- **Current Phase:** **Core Slices 1–3 Complete** — Domain/state machine, ports, `ResilientHttpClient`, `TelegramNotificationSender`, `ItunesPreviewResolver`/`DeezerPreviewResolver`/`ChainedPreviewResolver`, `LastFmDiscoveryClient`, rate-limited `MusicBrainzClient`, `AntiAiFilter`, and `TrackTextNormalizer` verified with **53 JUnit 5 tests** (`mvn clean test` passing). Next: Slice 4 (`RecommenderEngine` wake-up scoring + diversity slate builder & YouTube Data API v3 `OAuth`/`LibraryReader`/`FeedbackWriter`).
+- **Current Phase:** **Core Slices 1–3 Reviewed & Hardened (`56` JUnit 5 tests passing)** — Domain/state machine (stale-token & canonical `trackKey` hardened), core ports, `ResilientHttpClient`, `TelegramNotificationSender`, `ItunesPreviewResolver`/`DeezerPreviewResolver`/`ChainedPreviewResolver`, `LastFmDiscoveryClient`, rate-limited `MusicBrainzClient`, `AntiAiFilter`, and `TrackTextNormalizer`. Next: **Slice 4** (Wake-Up Scoring & Diversity `RecommenderEngine` + YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter).
+- **Latest Verified Test Results (2026-12-05, JDK 27 `--release 21`):**
+  - `mvn clean test` -> **56 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`)**:
+    - `DailySlateTest` (5), `PlaybackTokenTest` (13), `SlateDateResolverTest` (8), `SlotTransitionStateMachineTest` (7), `TextEscapersTest` (2), `TrackTextNormalizerTest` (2), `ResilientHttpClientTest` (5), `TelegramNotificationSenderTest` (4), `PreviewResolverTest` (4), `DiscoveryClientsTest` (3), `AntiAiFilterTest` (3).
 - **Local Toolchain Verified:** Maven `3.9.16`, Git `2.51.2`, **JDK 27** (`C:\Program Files\Java\jdk-27`, verified `mvn clean test` with `--release 21` -> `BUILD SUCCESS`), plus JDK 25, JDK 20, and default `PATH` JDK `11.0.2` (always set `JAVA_HOME=C:\Program Files\Java\jdk-27` until system `JAVA_HOME` is updated; keep `<maven.compiler.release>21</maven.compiler.release>` for AWS Lambda `java21` SnapStart runtime compatibility).
 - **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files + `docs/HISTORY.md` after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries); **Git hygiene & automated PR workflow** (`main` is the active GitHub default branch; never push directly to `main`/`master`—always cut a branch, audit `git status` + `git diff --cached`, sync docs & `docs/HISTORY.md` on every commit, open a PR via `gh` with a type-tailored description for `feat`/`fix`/`docs`/`chore`, run **Files Changed -> Correct-File Verification -> Detailed PR Review Comments**, fix any incorrect files before merging, and auto-merge with `--merge --delete-branch`).
 - **Project Layout & Artifacts:**
@@ -43,8 +46,15 @@ Last Updated: 2026-12-05
   - `docs/architecture-diagrams/01-overall-system-architecture.png` (updated with ARM64/SnapStart `:live`, ListenBrainz, Single-Table DynamoDB + `SLATE#LATEST`, on-demand preview refresh, and Telegram Failure/OAuth alert)
   - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png` (updated with `SLATE#LATEST` fallback, directive-only `PlaybackNearlyFinished`, 3-slot state machine, `PlaybackFailed`, and idempotent `SaveSongIntent`)
   - `docs/architecture-diagrams/README.md` (with editable Mermaid diagrams)
-- **Pending User Confirmations Before Coding:**
+- **Pending User Confirmations Before Going Live:**
   - Confirm AWS Free Tier account readiness (requires card on file for verification; set \$1 billing alarm).
   - Confirm Telegram Bot creation (`@BotFather`) & target `"Alexa Morning Discography"` playlist name.
   - Confirm exact wake-up time and morning mood preferences (e.g., upbeat vs. chill).
+
+## 4. Coding & Testing Discipline ("How to Write Better Code & Verify Results")
+- **Design for Zero-Mock Offline Speed:** Inject tiny functional ports (`HttpTransport`, `Sleeper`, `Clock`, `ReleaseVerifier`) instead of heavy reflection mocks—keeps tests fast (<10s full reactor build), deterministic, and free of JDK 27 agent warnings, while keeping Lambda cold starts tiny for AWS SnapStart.
+- **Enforce Invariants in Constructors:** Use Java 21 `record` compact constructors (`PreviewReference` HTTPS-only, `DailySlate` distinct genre cluster between `PRIMARY` & `BACKUP_2`, `HttpRequestData` sanitized headers, `PlaybackToken` total non-throwing `parseOrDefault`) so invalid state cannot exist.
+- **Unify Shared Logic Early:** Keep one canonical normalization path (`TrackTextNormalizer` -> `TrackCandidate.normalizeKey`), one single-pass markup escaper (`TextEscapers`), and one JSON candidate matcher (`PreviewHttpSupport.selectBestMatch`) so fixes propagate automatically.
+- **Audit Edge Cases Proactively After Every Slice:** Check race conditions (stale valid tokens vs. malformed tokens), boundary substrings (`\budio\b` vs. `"Studio"`), query escaping (`\` and `"` in MusicBrainz), fallback data preservation (`LastFmDiscoveryClient` inline listeners), and zero unused imports/dead parameters before committing.
+- **Never Cache Secrets in Logs:** Omit endpoints carrying credentials (`TelegramConfig.sendMessageUri()`, `LastFmConfig.apiKey()`) from log lines.
 

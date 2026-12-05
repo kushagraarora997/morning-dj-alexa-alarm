@@ -23,18 +23,20 @@ Verified technical reference for APIs, constraints, architecture, and templates 
 
 ---
 
-## 2. Music Discovery, Anti-AI Filter & Official Previews
+## 2. Music Discovery, Anti-AI Filter & Official Previews (Implemented in `core`)
 
-- **Candidate Discovery:**
-  - **Last.fm API** (`track.getSimilar`, `artist.getSimilar`, `artist.getTopTracks`, `track.getInfo`) — free API key, great for similarity graph + real listener/scrobble counts.
-  - **ListenBrainz API** (`api.listenbrainz.org` + `labs.api.listenbrainz.org`: session-based `similar-artists`, `lb-radio`, `explore/fresh-releases`) — 100% free open data, **no API key needed** (requires polite `User-Agent` header + MBIDs).
-  - **MusicBrainz API** (free, no key needed, requires polite `User-Agent` and <= 1 req/sec rate limit) — strong discography/label verification.
-- **Anti-AI-Generated Song Filter:**
-  - Require verified match on **iTunes Search API** (`https://itunes.apple.com/search?term=...&media=music&entity=song`) AND positive human artist/scrobble/release signals on Last.fm/MusicBrainz.
-  - Reject tracks missing `previewUrl`, tracks matching known AI-slop keywords, or ultra-new zero-scrobble generic channels.
-- **Audio Playback Source:**
-  - `iTunes Search API` returns a direct HTTPS `.m4a` `previewUrl` (~30 seconds, no auth, free; supports fresh lookup via `https://itunes.apple.com/lookup?id=TRACK_ID`).
-  - **Fallback:** `Deezer Public API` (`https://api.deezer.com/search?q=...`) returns a direct HTTPS `.mp3` 30-second `preview` URL (**Note:** Deezer `dzcdn.net` preview URLs embed short-lived `hdnea` / `exp=` tokens that expire in 15 min to a few hours—store `deezerTrackId` and refresh via `https://api.deezer.com/track/{id}` on-demand at playback!).
+- **Shared Text & Key Normalization (`TrackTextNormalizer` + `TrackCandidate`):**
+  - Strips YouTube noise tags (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`), excludes karaoke/tribute versions in catalog scoring, and provides one canonical `artist::title` key (`TrackCandidate.normalizeKey`) used across history deduplication and cooldown checks.
+- **Candidate Discovery (`LastFmDiscoveryClient`):**
+  - Calls `track.getSimilar` per seed track with automatic fallback to `artist.getTopTracks` when track similarity returns empty, then enriches metadata via `track.getInfo` (`listeners`, `album`, `toptags`) while preserving any inline listener/playcount stats if `track.getInfo` fails.
+  - **ListenBrainz API** (`api.listenbrainz.org` + `labs.api.listenbrainz.org`: session-based `similar-artists`, `lb-radio`, `explore/fresh-releases`) — 100% free open data planned as a secondary discovery provider.
+  - **MusicBrainz API (`MusicBrainzClient`):** Free, requires polite descriptive `User-Agent` and `RateLimiter` (`<= 1 req/sec`, configured at 1.1s spacing). Queries `/ws/2/recording/` with Lucene quote & backslash sanitization (`\` and `"` stripped) and verifies `score >= 70` plus non-empty `releases`.
+- **Anti-AI-Generated Song Filter (`AntiAiFilter`):**
+  - Rejects tracks matching word-bounded AI-slop signatures (`\b(suno|udio|boomy|aiva)\b`, `\bai[- ]?(generated|cover|song|music|artist|version)\b`, guarding against false positives like `"Studio"`), enforces human listener threshold (`DEFAULT_MIN_LISTENERS = 1_000`), requires verified HTTPS preview, and checks `ReleaseVerifier`.
+- **Audio Playback Source (`ItunesPreviewResolver`, `DeezerPreviewResolver`, `ChainedPreviewResolver`):**
+  - `iTunes Search API` returns direct HTTPS `.m4a` `previewUrl` (~30s, free) and supports refresh via `/lookup?id=TRACK_ID`.
+  - **Fallback:** `Deezer Public API` returns HTTPS `.mp3` `preview` URL; stores `(DEEZER, trackId)` so `/track/{id}` can refresh expiring `dzcdn.net` `hdnea` signed URLs on demand.
+  - Shared `PreviewHttpSupport` avoids duplicate search loops and uses `ResilientHttpClient` (bounded exponential backoff on `429`/`5xx`/`IOException` honoring capped `Retry-After`, no retries on terminal `4xx`).
 
 ---
 
@@ -90,7 +92,9 @@ Verified technical reference for APIs, constraints, architecture, and templates 
 
 - **Project Folder:** `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` (working name: **Morning DJ**).
 - **Docs & Diagrams Folder:** `docs/` holds all markdown docs (`MEMORY.md`, `KNOWLEDGE_BASE.md`, `MISTAKES.md`, `TODO.md`, `TESTS.md`), and `docs/architecture-diagrams/` contains both PNG visuals and Mermaid source (`README.md`).
-- **Local Toolchain Note:** `mvn -version` uses `C:\Program Files\Eclipse Adoptium\jdk-11.0.2` by default; `C:\Program Files\Eclipse Adoptium\jdk-25.0.2.10-hotspot` is also installed (and supports `--release 21` compilation for AWS Lambda `java21`).
+- **Local Toolchain Note:** Windows default `PATH` uses `JDK 11.0.2` unless `JAVA_HOME` is set. Verified **JDK 27** (`C:\Program Files\Java\jdk-27`) compiling `--release 21` across the 4-module Maven reactor (`mvn clean test`, `56` tests passing); JDK 25 & 20 are also present. Keep `<maven.compiler.release>21</maven.compiler.release>` in `pom.xml` for AWS Lambda `java21` SnapStart compatibility.
+- **Offline Testing Architecture (`core`):** Use dependency-injected interfaces (`HttpTransport`, `Sleeper`, `Clock`, `ReleaseVerifier`) rather than reflection proxies/Mockito so tests run fast in ~6s on JDK 27 and production Lambdas stay lean for SnapStart.
+- **Implemented `core` Packages (Slices 1–3):** `com.morningdj.core.{domain,state,port,http,notify,preview,discovery,util}` (see [docs/HISTORY.md](HISTORY.md) & [docs/TESTS.md](TESTS.md)).
 - **Regenerating Diagrams:** The `image-generator` subagent writes `.jpg` files into the conversation artifact directory and has no filesystem tools; convert/save the generated `.jpg` into `docs/architecture-diagrams/*.png` using PowerShell `.NET System.Drawing`.
 
 ---

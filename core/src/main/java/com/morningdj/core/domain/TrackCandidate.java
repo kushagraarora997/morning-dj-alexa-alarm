@@ -1,5 +1,7 @@
 package com.morningdj.core.domain;
 
+import com.morningdj.core.util.TrackTextNormalizer;
+
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -101,6 +103,10 @@ public record TrackCandidate(
     }
 
     private static String normalizeSegment(String raw) {
+        String canonical = TrackTextNormalizer.normalizeForComparison(raw);
+        if (!canonical.isEmpty()) {
+            return canonical;
+        }
         return raw.trim()
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("\\s+", " ");

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -87,5 +88,17 @@ class ResilientHttpClientTest {
             // Clear interrupt status so other tests are unaffected
             Thread.interrupted();
         }
+    }
+
+    @Test
+    void sanitizesNullOrBlankHttpHeadersInHttpRequestData() {
+        Map<String, String> dirtyHeaders = new HashMap<>();
+        dirtyHeaders.put(null, "ignored");
+        dirtyHeaders.put("   ", "ignored-blank");
+        dirtyHeaders.put("Accept", null);
+        dirtyHeaders.put(" User-Agent ", "MorningDJ/1.0");
+
+        HttpRequestData request = HttpRequestData.get(TARGET, dirtyHeaders, Duration.ofSeconds(2));
+        assertEquals(Map.of("User-Agent", "MorningDJ/1.0"), request.headers());
     }
 }
