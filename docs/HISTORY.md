@@ -90,7 +90,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`33` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #8: Slice 1 Stale-Token Guard + Slice 2 Ports, Resilient HTTP Client & Telegram Notifier
-- **Branch / Type:** `feat/ports-http-client-telegram` (`feat`) -> targeting `main`.
+- **Branch / Type:** `feat/ports-http-client-telegram` (`feat`) -> merged into `main` (`652e5dc`).
 - **Why / Context:** Harden Slice 1's `SlotTransitionStateMachine` after code review against out-of-order valid `PlaybackNearlyFinished` callbacks from previously skipped slots/dates, and complete Phase 1 **Slice 2** by defining core architectural ports, a bounded-retry HTTP transport abstraction, and the Telegram Bot API saved-song/alert notifier.
 - **Key Decisions & Changes:**
   - **Slice 1 Review Fix:** Updated `SlotTransitionStateMachine.onPlaybackNearlyFinished(DailySlate, String)` so valid parsed tokens from a mismatched date or replaced slot return `KeepPlaying` (ignoring stale callbacks without corrupting the active stream), while malformed/null tokens continue recovering to loop #1 of the active slot.
@@ -100,6 +100,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **Telegram Notifier (`com.morningdj.core.notify`):** Added `TelegramConfig` and `TelegramNotificationSender` implementing the approved HTML template (escaping `&`, `<`, `>`, `"`, `'` via `TextEscapers.escapeHtml`), search-link fallback when `youtubeVideoId` is absent, operational OAuth/failure alerts, and non-blocking error handling.
   - **Tests & Docs:** Added 9 new JUnit 5 tests (`ResilientHttpClientTest`, `TelegramNotificationSenderTest`, and stale-token regression test in `SlotTransitionStateMachineTest`) and updated `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, and `docs/HISTORY.md`.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`42` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #9: Preview Resolvers (iTunes/Deezer), Discovery (Last.fm/MusicBrainz), Anti-AI Filter & Normalizer (Slice 3)
+- **Branch / Type:** `feat/preview-discovery-anti-ai` (`feat`) -> targeting `main`.
+- **Why / Context:** Implement **Slice 3** inside `core`: official 30-second HTTPS preview resolution with on-demand ID refresh, similar-track discovery with strict human/release verification, and shared title normalization.
+- **Key Decisions & Changes:**
+  - **Normalization (`com.morningdj.core.util.TrackTextNormalizer`):** Shared regex noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`), `"Artist - Title"` parsing, karaoke/tribute filtering, exact-match catalog scoring, and strict HTTPS URI parsing.
+  - **Preview Resolution (`com.morningdj.core.preview`):** Added shared `PreviewHttpSupport` (candidate selection helper + non-throwing JSON GET), `ItunesPreviewResolver` (search + `/lookup?id=` refresh), `DeezerPreviewResolver` (search + `/track/{id}` refresh for expiring `dzcdn.net` signed URLs), and `ChainedPreviewResolver` (`iTunes -> Deezer`).
+  - **Discovery & Verification (`com.morningdj.core.discovery`):** Added deterministic `RateLimiter` (`Clock` + `Sleeper`), `LastFmConfig`/`LastFmDiscoveryClient` (`track.getSimilar`, `artist.getTopTracks` fallback, `track.getInfo`), `ReleaseVerifier`, `MusicBrainzConfig`/`MusicBrainzClient` (`<= 1 req/sec` with descriptive `User-Agent`), and `AntiAiFilter` (word-bounded AI-slop regex preventing false positives on `"Studio"`, listener threshold, HTTPS preview check, and release verification).
+  - **Tests & Docs:** Added 11 offline JUnit 5 tests (`TrackTextNormalizerTest`, `PreviewResolverTest`, `DiscoveryClientsTest`, `AntiAiFilterTest`) and updated `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`53` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 

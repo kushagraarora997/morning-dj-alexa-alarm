@@ -1,6 +1,6 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Phase 1 Slices 1 & 2 (`core` domain, state machine, ports, resilient HTTP client, and Telegram Bot API notifier) are verified via `mvn clean test` (42 JUnit 5 tests passing). Remaining items below map to upcoming slices and end-to-end cloud/Echo verification checks.
+Phase 1–3 Core Slices 1–3 (`core` domain, state machine, ports, HTTP client, Telegram notifier, `TrackTextNormalizer`, `ItunesPreviewResolver`/`DeezerPreviewResolver`, `LastFmDiscoveryClient`, `MusicBrainzClient`, and `AntiAiFilter`) are verified via `mvn clean test` (53 JUnit 5 tests passing). Remaining items below map to upcoming recommender/YouTube/DynamoDB/Alexa slices and end-to-end verification.
 
 ---
 
@@ -13,21 +13,23 @@ Phase 1 Slices 1 & 2 (`core` domain, state machine, ports, resilient HTTP client
 - [x] `SlotTransitionStateMachineTest` (7 tests): launch + missing-slate handling, 3x preview loop cap (never loop 4), malformed/null token recovery, stale-date/stale-slot `KeepPlaying` guard, `PRIMARY -> BACKUP_2 -> BACKUP_3 -> stop` exhaustion, `PlaybackFailed -> BACKUP_3` recovery, and idempotent save (`alreadySaved` guard)
 - [x] `TextEscapersTest` (2 tests): escapes `&`, `<`, `>`, `"`, `'` safely for Alexa SSML (`&apos;`) and Telegram HTML (`&#39;`), plus null/empty input handling
 - [x] `ResilientHttpClientTest` (4 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, and `InterruptedException` flag restoration
+- [x] `TrackTextNormalizerTest` (2 tests): video/channel noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`) and karaoke/tribute exclusion
+- [x] `DiscoveryClientsTest` (2 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo`, plus rate-limited MusicBrainz verification with descriptive `User-Agent`
 
 ### 1.1 YouTube Music Filter (`YouTubeLibraryReaderTest`)
 - [ ] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
 - [ ] Keeps music tracks (`categoryId == "10"`) and tracks from explicit YT Music playlists
-- [ ] Parses `"Artist - Title"` and `"Title (Official Video)"` cleanly by stripping noise tags (`[Official Audio]`, `(Lyrics)`, `4K`)
+- [x] Parses `"Artist - Title"` and `"Title (Official Video)"` cleanly by stripping noise tags (`[Official Audio]`, `(Lyrics)`, `4K`) (`TrackTextNormalizerTest`; full `YouTubeLibraryReaderTest` pending)
 
-### 1.2 Anti-AI-Generated Song Filter (`AntiAiFilterTest`)
-- [ ] Rejects candidate missing both iTunes and Deezer catalog matches
-- [ ] Rejects candidate with zero/below-threshold Last.fm listeners or AI-slop keywords (`"AI generated"`, `"Suno"`, `"Udio"`)
-- [ ] Accepts legitimate human track with verified release metadata + playable HTTPS `previewUrl`
+### 1.2 Anti-AI-Generated Song Filter (`AntiAiFilterTest` — 3 tests)
+- [x] Rejects candidate missing both iTunes and Deezer catalog matches
+- [x] Rejects candidate with zero/below-threshold Last.fm listeners or AI-slop keywords (`"AI generated"`, `"Suno"`, `"Udio"`, guarding false positives like `"Studio"`)
+- [x] Accepts legitimate human track with verified release metadata + playable HTTPS `previewUrl`
 
-### 1.3 Preview Resolver (`PreviewResolverTest`)
-- [ ] Returns HTTPS `previewUrl` from iTunes Search API when matched
-- [ ] Falls back to Deezer API when iTunes returns no results or no `previewUrl`
-- [ ] Rejects track cleanly when neither provider has a valid HTTPS preview URL
+### 1.3 Preview Resolver (`PreviewResolverTest` — 4 tests)
+- [x] Returns HTTPS `previewUrl` from iTunes Search API when matched (rejecting `http://` & karaoke results)
+- [x] Falls back to Deezer API when iTunes returns no results or no `previewUrl` (and supports `refreshPreview` by ID)
+- [x] Rejects track cleanly when neither provider has a valid HTTPS preview URL
 
 ### 1.4 Recommendation Engine & Slate Diversity (`RecommenderEngineTest`)
 - [ ] Excludes tracks played within the cooldown window (e.g., last 30 days)
