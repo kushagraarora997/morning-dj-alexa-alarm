@@ -1,6 +1,6 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Core Slices 1–4 (`core` domain, state machine, ports, HTTP client, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, and official YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter) pass **62 JUnit 5 tests** across 15 suites (`mvn clean test`, `0` failures, `0` errors, `0` skipped) using deterministic offline fakes. Remaining items below map to DynamoDB persistence, Lambda handlers, AWS SAM infra, and live E2E verification.
+Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter, single-table `DynamoDbTrackRepository`, and `AwsRuntimeConfigLoader` via SSM) pass **68 JUnit 5 tests** across 17 suites (`mvn clean test`, `0` failures, `0` errors, `0` skipped). Remaining items map to Lambda handlers, AWS SAM infra, and live E2E verification.
 
 ---
 
@@ -15,6 +15,8 @@ Core Slices 1–4 (`core` domain, state machine, ports, HTTP client, Telegram no
 - [x] `ResilientHttpClientTest` (5 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, `InterruptedException` flag restoration, and null/blank header sanitization in `HttpRequestData`
 - [x] `TrackTextNormalizerTest` (2 tests): video/channel noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`) and karaoke/tribute exclusion
 - [x] `DiscoveryClientsTest` (3 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo` + inline listener preservation on `500`, plus rate-limited MusicBrainz verification with `\`/`"` Lucene sanitization and descriptive `User-Agent`
+- [x] `DynamoDbTrackRepositoryTest` (3 tests): atomic idempotent `saveIfAbsent`, `SLATE#LATEST` newer-date preservation on historical updates, paginated cooldown/skipped exclusions, persistent `youtubeVideoId` cache, and corrupt-item fallback
+- [x] `AwsRuntimeConfigLoaderTest` (3 tests): Env Var -> SSM fallback precedence, custom SSM prefix, default table/playlist resolution, and missing-key guard
 
 ### 1.1 YouTube Music Filter, OAuth & Writer (`YouTubeLibraryReaderTest`, `YouTubeOAuthClientTest`, `YouTubeHttpFeedbackWriterTest`)
 - [x] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
