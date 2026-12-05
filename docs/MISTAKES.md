@@ -79,3 +79,37 @@ Purpose: Record every mistake, failed assumption, or trap encountered during pla
 - **Root Cause:** Lambda SnapStart snapshots are only created for published Lambda versions / aliases.
 - **Rule / Prevention:** Configure SAM `AutoPublishAlias: live` (with `SnapStart: ApplyOn: PublishedVersions`) and point the Alexa Skill endpoint ARN to the `:live` alias.
 
+---
+
+## Implementation Mistakes & Review Catches (Slices 1–3, 2026-12-05)
+
+### 12. Valid Stale `PlaybackToken` Treated Like a Malformed Token in Slice 1
+- **Context:** Implementing `SlotTransitionStateMachine.onPlaybackNearlyFinished` in Slice 1.
+- **Mistake / Trap:** Initial code ran `parseOrDefault` blindly on all tokens, so an out-of-order valid token from a just-skipped slot (`PRIMARY|1`) after moving to `BACKUP_2` would emit `EnqueueLoop(BACKUP_2, PRIMARY|2)`.
+- **Root Cause:** Conflated *corrupt/null* tokens (recover to active slot loop 1) with *valid stale-slot/stale-date* tokens (ignore race cleanly).
+- **Rule / Prevention:** Always parse strictly first (`PlaybackToken.tryParse`); ignore valid tokens whose date or slot mismatches the current slate (`KeepPlaying`), and only fall back to loop #1 on `Optional.empty()`.
+
+### 13. Duplicating Title Normalization Rules & Dropping Noise Stripping in `TrackCandidate.normalizeKey`
+- **Context:** Slice 1 used basic whitespace collapsing in `TrackCandidate.normalizeKey`, then Slice 3 added `TrackTextNormalizer.normalizeForComparison`.
+- **Mistake / Trap:** Having two separate normalizers meant `"M83 - Midnight City (Official Video)"` and `"Midnight City"` could produce different DynamoDB cooldown keys.
+- **Root Cause:** Earlier domain type pre-dated the shared text normalizer and wasn't unified right away when Slice 3 landed.
+- **Rule / Prevention:** Maintain a **single canonical normalization source** (`TrackCandidate.normalizeKey` delegates to `TrackTextNormalizer.normalizeForComparison` with blank-safe fallback). Never duplicate regex cleanup across classes.
+
+### 14. Substring Matching AI Keywords (`"udio"` Inside `"Studio"`) & Unescaped `\` in Lucene Queries
+- **Context:** Designing `AntiAiFilter` keyword detection and `MusicBrainzClient` `/ws/2/recording` queries.
+- **Mistake / Trap:** Naive `.contains("udio")` rejects legitimate `"Live in Studio"` tracks, and stripping only `"` in MusicBrainz queries lets a trailing `\` escape the closing Lucene quote.
+- **Root Cause:** Substring checks ignore word boundaries; Lucene treats `\` as an escape prefix inside quoted terms.
+- **Rule / Prevention:** Always use word-bounded regexes (`\b(suno|udio|boomy|aiva)\b`) paired with positive false-positive test cases (`"Studio"`), and sanitize both `\` and `"` in MusicBrainz queries.
+
+### 15. Unsanitized Request Headers, Multi-Value Response Header Truncation & Sleep Precision Loss
+- **Context:** Building `HttpRequestData`, `JdkHttpTransport`, `RetryPolicy`, and `RateLimiter` in Slices 2–3.
+- **Mistake / Trap:** Leaving null/blank keys or null values inside `HttpRequestData.headers()` throws NPE in `HttpRequest.Builder.header`; keeping only `values.get(0)` drops multi-value headers; `Thread.sleep(d.toMillis())` truncates sub-millisecond waits to zero.
+- **Root Cause:** Over-trusting caller maps and Java 8 sleep signatures instead of Java 21 `Thread.sleep(Duration)`.
+- **Rule / Prevention:** Filter null/blank header keys and null values in canonical constructors, join multi-value response headers with `", "`, use Java 21 `Thread.sleep(Duration)`, and mask/omit query secrets (`api_key`, Telegram bot token) from all log statements.
+
+### 16. Letting Handoff Docs (`AGENT_README.md`, `KNOWLEDGE_BASE.md`) Lag Behind New Code Slices
+- **Context:** Shipping Slices 1–3 quickly while focusing on `HISTORY.md`, `TODO.md`, `TESTS.md`, and `MEMORY.md`.
+- **Mistake / Trap:** `AGENT_README.md` still claimed `"Zero production Java classes written yet"` and `KNOWLEDGE_BASE.md` still referenced JDK 25 after Slices 1–3 landed with 56 tests.
+- **Root Cause:** Incomplete post-slice doc audit checklist.
+- **Rule / Prevention:** Include `AGENT_README.md` and `docs/KNOWLEDGE_BASE.md` whenever phase status, packages, API behaviors, or toolchain versions change.
+

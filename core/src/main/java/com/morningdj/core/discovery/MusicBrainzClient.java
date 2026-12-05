@@ -98,6 +98,8 @@ public final class MusicBrainzClient implements ReleaseVerifier {
     }
 
     private static String sanitizeQueryTerm(String raw) {
-        return raw.replace("\"", " ").trim();
+        return raw.replace("\\", " ")
+                .replace("\"", " ")
+                .trim();
     }
 }

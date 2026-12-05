@@ -52,7 +52,7 @@ public final class JdkHttpTransport implements HttpTransport {
         Map<String, String> flatHeaders = new LinkedHashMap<>();
         response.headers().map().forEach((name, values) -> {
             if (name != null && values != null && !values.isEmpty()) {
-                flatHeaders.put(name, values.get(0));
+                flatHeaders.put(name, String.join(", ", values));
             }
         });
         return new HttpResponseData(response.statusCode(), flatHeaders, response.body());

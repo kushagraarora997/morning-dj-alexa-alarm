@@ -54,6 +54,15 @@ class DailySlateTest {
                 () -> slate.slots().put(TrackSlot.PRIMARY, SlotState.initial(slate.activeTrack())));
     }
 
+    @Test
+    void normalizesCanonicalTrackKeysConsistentlyAcrossNoiseTags() {
+        assertEquals(
+                TrackCandidate.normalizeKey("The Local Train", "Khudi"),
+                TrackCandidate.normalizeKey("The Local Train", "Khudi (Official Video) [HD]")
+        );
+        assertEquals("the local train::khudi", TrackCandidate.normalizeKey("The Local Train", "Khudi (Lyrics)"));
+    }
+
     private static TrackCandidate track(String title, String artist, String genre, String id) {
         return TrackCandidate.of(
                 title,

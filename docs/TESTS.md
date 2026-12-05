@@ -1,20 +1,20 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Phase 1–3 Core Slices 1–3 (`core` domain, state machine, ports, HTTP client, Telegram notifier, `TrackTextNormalizer`, `ItunesPreviewResolver`/`DeezerPreviewResolver`, `LastFmDiscoveryClient`, `MusicBrainzClient`, and `AntiAiFilter`) are verified via `mvn clean test` (53 JUnit 5 tests passing). Remaining items below map to upcoming recommender/YouTube/DynamoDB/Alexa slices and end-to-end verification.
+Core Slices 1–3 (reviewed & hardened via `mvn clean test` with JDK 27 targeting `--release 21`) pass **56 JUnit 5 tests** across 11 suites (`0` failures, `0` errors, `0` skipped) using deterministic offline fakes (`HttpTransport`, `Clock`, `Sleeper`). Remaining items below map to upcoming recommender/YouTube/DynamoDB/Alexa slices and end-to-end cloud verification.
 
 ---
 
-## 1. Unit Tests (`core` module — JUnit 5 + Mockito)
+## 1. Unit Tests (`core` module — JUnit 5 + Pure Fake Transports)
 
-### 1.0 Core Domain, State Machine & Escapers (Slice 1 — JUnit 5)
-- [x] `DailySlateTest` (4 tests): rejects matching `genreCluster` between Pick #1 and Backup #2, rejects non-HTTPS preview URLs, preserves `SAVED` feedback when later marked skipped, enforces unmodifiable slot map
+### 1.0 Core Domain, State Machine & Escapers (Slice 1–3 — JUnit 5)
+- [x] `DailySlateTest` (5 tests): rejects matching `genreCluster` between Pick #1 and Backup #2, rejects non-HTTPS preview URLs, preserves `SAVED` feedback when later marked skipped, enforces unmodifiable slot map, and verifies canonical `TrackCandidate.normalizeKey` consistency across noise tags
 - [x] `PlaybackTokenTest` (13 tests): encodes/round-trips `yyyy-MM-dd|SLOT|loopCount`, enforces `loopCount >= 1`, safely recovers null/blank/malformed tokens via `parseOrDefault` without throwing
 - [x] `SlateDateResolverTest` (8 tests): resolves `2026-12-04T20:30:00Z` to `2026-12-05` (`02:00 IST`, `WEEKEND_CHILL`) and verifies weekday/weekend mood mapping across all 7 days
 - [x] `SlotTransitionStateMachineTest` (7 tests): launch + missing-slate handling, 3x preview loop cap (never loop 4), malformed/null token recovery, stale-date/stale-slot `KeepPlaying` guard, `PRIMARY -> BACKUP_2 -> BACKUP_3 -> stop` exhaustion, `PlaybackFailed -> BACKUP_3` recovery, and idempotent save (`alreadySaved` guard)
 - [x] `TextEscapersTest` (2 tests): escapes `&`, `<`, `>`, `"`, `'` safely for Alexa SSML (`&apos;`) and Telegram HTML (`&#39;`), plus null/empty input handling
-- [x] `ResilientHttpClientTest` (4 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, and `InterruptedException` flag restoration
+- [x] `ResilientHttpClientTest` (5 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, `InterruptedException` flag restoration, and null/blank header sanitization in `HttpRequestData`
 - [x] `TrackTextNormalizerTest` (2 tests): video/channel noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`) and karaoke/tribute exclusion
-- [x] `DiscoveryClientsTest` (2 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo`, plus rate-limited MusicBrainz verification with descriptive `User-Agent`
+- [x] `DiscoveryClientsTest` (3 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo` + inline listener preservation on `500`, plus rate-limited MusicBrainz verification with `\`/`"` Lucene sanitization and descriptive `User-Agent`
 
 ### 1.1 YouTube Music Filter (`YouTubeLibraryReaderTest`)
 - [ ] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)

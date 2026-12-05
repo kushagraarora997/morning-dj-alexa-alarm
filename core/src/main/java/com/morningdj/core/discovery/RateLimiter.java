@@ -35,7 +35,7 @@ public final class RateLimiter {
      * Creates a production limiter backed by UTC clock and {@link Thread#sleep(long)}.
      */
     public static RateLimiter ofInterval(Duration minInterval) {
-        return new RateLimiter(minInterval, Clock.systemUTC(), d -> Thread.sleep(d.toMillis()));
+        return new RateLimiter(minInterval, Clock.systemUTC(), d -> Thread.sleep(d));
     }
 
     /**

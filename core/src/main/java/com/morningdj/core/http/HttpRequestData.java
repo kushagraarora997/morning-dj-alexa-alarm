@@ -31,9 +31,15 @@ public record HttpRequestData(
             throw new IllegalArgumentException("method must not be blank");
         }
         method = method.trim().toUpperCase();
-        headers = headers == null
-                ? Map.of()
-                : Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+        Map<String, String> safeHeaders = new LinkedHashMap<>();
+        if (headers != null) {
+            headers.forEach((key, value) -> {
+                if (key != null && !key.isBlank() && value != null) {
+                    safeHeaders.put(key.trim(), value);
+                }
+            });
+        }
+        headers = Collections.unmodifiableMap(safeHeaders);
         body = body == null ? "" : body;
         timeout = (timeout == null || timeout.isNegative() || timeout.isZero())
                 ? DEFAULT_TIMEOUT

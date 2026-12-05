@@ -42,7 +42,7 @@ public record RetryPolicy(
      * Default production retry policy (3 attempts, 250ms -> 2s capped backoff).
      */
     public static RetryPolicy defaultPolicy() {
-        return new RetryPolicy(3, Duration.ofMillis(250), Duration.ofSeconds(2), d -> Thread.sleep(d.toMillis()));
+        return new RetryPolicy(3, Duration.ofMillis(250), Duration.ofSeconds(2), d -> Thread.sleep(d));
     }
 
     /**

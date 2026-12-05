@@ -102,7 +102,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`42` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #9: Preview Resolvers (iTunes/Deezer), Discovery (Last.fm/MusicBrainz), Anti-AI Filter & Normalizer (Slice 3)
-- **Branch / Type:** `feat/preview-discovery-anti-ai` (`feat`) -> targeting `main`.
+- **Branch / Type:** `feat/preview-discovery-anti-ai` (`feat`) -> merged into `main` (`3e84fd3`).
 - **Why / Context:** Implement **Slice 3** inside `core`: official 30-second HTTPS preview resolution with on-demand ID refresh, similar-track discovery with strict human/release verification, and shared title normalization.
 - **Key Decisions & Changes:**
   - **Normalization (`com.morningdj.core.util.TrackTextNormalizer`):** Shared regex noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`), `"Artist - Title"` parsing, karaoke/tribute filtering, exact-match catalog scoring, and strict HTTPS URI parsing.
@@ -110,6 +110,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **Discovery & Verification (`com.morningdj.core.discovery`):** Added deterministic `RateLimiter` (`Clock` + `Sleeper`), `LastFmConfig`/`LastFmDiscoveryClient` (`track.getSimilar`, `artist.getTopTracks` fallback, `track.getInfo`), `ReleaseVerifier`, `MusicBrainzConfig`/`MusicBrainzClient` (`<= 1 req/sec` with descriptive `User-Agent`), and `AntiAiFilter` (word-bounded AI-slop regex preventing false positives on `"Studio"`, listener threshold, HTTPS preview check, and release verification).
   - **Tests & Docs:** Added 11 offline JUnit 5 tests (`TrackTextNormalizerTest`, `PreviewResolverTest`, `DiscoveryClientsTest`, `AntiAiFilterTest`) and updated `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, and `docs/HISTORY.md`.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`53` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #10: Deep Code Audit of Slices 1–3 + Mistakes/Memory/Knowledge Base Sync
+- **Branch / Type:** `fix/review-slices-1-to-3-and-docs-sync` (`fix`) -> targeting `main`.
+- **Why / Context:** Perform a full line-by-line review of Slices 1–3, harden subtle boundary bugs, log all implementation mistakes & engineering learnings permanently, record exact test results, and sync `KNOWLEDGE_BASE.md` + `AGENT_README.md`.
+- **Key Decisions & Changes:**
+  - **Canonical Key Unification (`TrackCandidate`):** Delegated `TrackCandidate.normalizeKey` to `TrackTextNormalizer.normalizeForComparison` (with safe fallback) so noisy YouTube titles and Last.fm tracks always share identical deduplication keys.
+  - **HTTP & Sleep Hardening (`HttpRequestData`, `JdkHttpTransport`, `RetryPolicy`, `RateLimiter`):** Sanitized null/blank header keys and null values on requests, joined multi-value response headers with `", "`, and switched production sleepers to Java 21 `Thread.sleep(Duration)`.
+  - **Discovery Robustness (`MusicBrainzClient`, `LastFmDiscoveryClient`):** Sanitized backslashes alongside quotes in MusicBrainz Lucene queries and preserved inline Last.fm listener/playcount stats if `track.getInfo` fails.
+  - **Docs & Learnings Synced:** Logged mistakes #12–#16 in [docs/MISTAKES.md](MISTAKES.md), recorded full 56-test breakdown + coding discipline learnings in [docs/MEMORY.md](MEMORY.md), updated [docs/KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) & [docs/TESTS.md](TESTS.md), and synced [AGENT_README.md](../AGENT_README.md) from Phase 0 to Slices 1–3 Complete.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`56` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 

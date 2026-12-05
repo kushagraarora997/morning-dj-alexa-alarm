@@ -134,6 +134,52 @@ class DiscoveryClientsTest {
         assertEquals(List.of(Duration.ofSeconds(1)), waits);
     }
 
+    @Test
+    void musicBrainzSanitizesQuotesAndBackslashesAndLastFmPreservesInlineListenersOnGetInfoFailure() {
+        AtomicReference<HttpRequestData> capturedMbRequest = new AtomicReference<>();
+        ResilientHttpClient mbHttp = new ResilientHttpClient(req -> {
+            capturedMbRequest.set(req);
+            return new HttpResponseData(200, Map.of(), "{\"recordings\":[]}");
+        }, noSleepPolicy());
+        MusicBrainzClient mb = new MusicBrainzClient(
+                MusicBrainzConfig.defaults(),
+                mbHttp,
+                MAPPER,
+                new RateLimiter(Duration.ZERO, Clock.systemUTC(), d -> {})
+        );
+
+        assertFalse(mb.hasVerifiedRelease("Artist\\Name", "Track \"Quoted\"\\End"));
+        String decodedQuery = java.net.URLDecoder.decode(
+                capturedMbRequest.get().uri().getRawQuery(),
+                java.nio.charset.StandardCharsets.UTF_8
+        );
+        assertFalse(decodedQuery.contains("\\"));
+
+        ResilientHttpClient lastFmHttp = new ResilientHttpClient(req -> {
+            String uri = req.uri().toString();
+            if (uri.contains("method=track.getSimilar")) {
+                return new HttpResponseData(200, Map.of(), """
+                        {"similartracks":{"track":[{"name":"Savera","artist":{"name":"The Local Train"},"listeners":"85000"}]}}
+                        """);
+            }
+            return new HttpResponseData(500, Map.of(), "server error");
+        }, noSleepPolicy());
+        LastFmDiscoveryClient lastFm = new LastFmDiscoveryClient(LastFmConfig.of("test-key"), lastFmHttp, MAPPER);
+        TrackCandidate seed = TrackCandidate.of(
+                "Khudi",
+                "The Local Train",
+                "Vaaqif",
+                "hindi-rock",
+                "YT likes",
+                PreviewReference.of(PreviewProvider.ITUNES, "102", "https://audio-ssl.itunes.apple.com/102.m4a"),
+                "yt-102"
+        );
+
+        List<DiscoveryCandidate> cands = lastFm.discoverCandidates(List.of(seed), MorningMood.WEEKDAY_UPBEAT, 5);
+        assertEquals(1, cands.size());
+        assertEquals(85_000L, cands.get(0).listenerCount());
+    }
+
     private static RetryPolicy noSleepPolicy() {
         return new RetryPolicy(1, Duration.ZERO, Duration.ZERO, d -> {});
     }

@@ -95,6 +95,10 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                     continue;
                 }
 
+                long inlineListeners = Math.max(
+                        parseLongSafe(item.path("listeners").asText("0")),
+                        parseLongSafe(item.path("playcount").asText("0"))
+                );
                 TrackInfo info = fetchTrackInfo(candArtist, candTitle, seed.genreCluster(), mood);
                 collected.put(key, new DiscoveryCandidate(
                         candTitle,
@@ -102,7 +106,7 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                         info.album(),
                         info.genreCluster(),
                         "Similar to " + seedDescription + " (" + mood.name().toLowerCase(Locale.ROOT).replace('_', ' ') + ")",
-                        info.listeners(),
+                        Math.max(inlineListeners, info.listeners()),
                         "lastfm"
                 ));
             }
