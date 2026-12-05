@@ -1,0 +1,77 @@
+# Project To-Do List — Morning DJ (Java 21)
+
+Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
+
+---
+
+## Phase 0: Workspace & External Account Setup (Manual Prerequisites)
+- [x] Define architecture, free-tier guardrails, rules, memory, knowledge base, skills, and test plan
+- [x] Add post-conversation file sync rule and create `architecture-diagrams/` (PNG + Mermaid diagrams)
+- [x] Add standard-patterns & edge-case prevention rule (`GEMINI.md`, `project-rules.md`, `KNOWLEDGE_BASE.md`, `TESTS.md`)
+- [x] Organize multi-module Maven skeleton, Git repo, `docs/`, and `infra/` directory structure
+- [ ] Set `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` as active workspace in Antigravity
+- [ ] Configure `JAVA_HOME` to JDK 21 (or JDK 25 for `--release 21` bytecode) instead of default JDK 11.0.2 before compiling Java 21 code
+- [ ] **Google Cloud Console:** Create project, enable **YouTube Data API v3**, configure OAuth 2.0 Desktop/Web credentials, and generate initial refresh token (with `youtube.force-ssl` or `youtube` scope)
+- [ ] **YouTube Music:** Create (or let code auto-create) playlist `"Alexa Morning Discography"`
+- [ ] **Last.fm:** Create free developer API key for track similarity & real-artist verification
+- [ ] **Telegram:** Create bot via `@BotFather`, send `/start`, and capture `BOT_TOKEN` + personal `CHAT_ID`
+- [ ] **AWS Account:** Verify Free Tier account, configure **\$1 AWS Budgets billing alert**, verify regional Alexa Skill Lambda compatibility (`us-east-1` / `ap-south-1` / `eu-west-1`)
+- [ ] **Amazon Alexa Developer Console:** Create private Custom Skill (`Morning DJ`) with `AudioPlayer` interface enabled
+
+---
+
+## Phase 1: Java 21 Maven Project Scaffolding
+- [ ] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
+- [ ] Configure lightweight dependencies (`java.net.http.HttpClient`, Jackson, AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, Google YouTube API client or clean REST client, JUnit 5 + Mockito)
+- [ ] Define core domain models (`TrackCandidate`, `DailySlate`, `PlaybackState`, `FeedbackAction`, `TasteProfile`)
+- [ ] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template
+
+---
+
+## Phase 2: Official YouTube Data API v3 Integration
+- [ ] Implement OAuth 2.0 access-token refresher (reading/updating tokens in AWS SSM Parameter Store / local env)
+- [ ] Implement `YouTubeLibraryReader`: fetch `LL` Liked playlist + user YT Music playlists, filter out non-music videos (`categoryId == 10`)
+- [ ] Implement `YouTubeFeedbackWriter`:
+  - [ ] `likeVideo(videoId)` via `videos.rate`
+  - [ ] `addToDiscographyPlaylist(videoId, playlistId)` via `playlistItems.insert`
+  - [ ] `resolveYouTubeVideoId(artist, title)` (cached in DynamoDB to conserve 100-unit `search.list` quota!)
+
+---
+
+## Phase 3: Discovery, Anti-AI Filter & Recommendation Engine
+- [ ] Implement `LastFmClient` and `MusicBrainzClient` for similar-track discovery and genre/mood tagging
+- [ ] Implement `PreviewResolver` (`iTunes Search API` primary + `Deezer API` fallback) to fetch official 30s HTTPS preview URLs
+- [ ] Implement **Anti-AI-Generated Song Filter** (require verified catalog release + real listener/scrobble threshold + keyword/channel checks)
+- [ ] Implement **Wake-Up Scoring & Slate Builder**:
+  - [ ] Exclude tracks in cooldown window or previously skipped/disliked
+  - [ ] Select **Pick #1** (highest wake-up score)
+  - [ ] Select **Backup #2** (explicitly from a *different* genre/energy cluster than Pick #1)
+  - [ ] Select **Backup #3** (safe familiar fallback)
+
+---
+
+## Phase 4: DynamoDB Persistence (Always Free Provisioned Mode)
+- [ ] Design & provision DynamoDB table(s) in **Provisioned Capacity** mode (e.g., 5 RCU / 5 WCU)
+  - [ ] `MorningDjDailySlate` (PK: `date`, stores Primary, Backup2, Backup3, activeSlot, currentLoop)
+  - [ ] `MorningDjTrackHistory` (PK: `trackKey`, stores plays, skips, saves, lastPlayedAt, resolvedYoutubeVideoId)
+- [ ] Implement `DynamoDbRepository` in `core`
+
+---
+
+## Phase 5: Private Alexa Skill in Java (`alexa-lambda`)
+- [ ] Build Alexa Interaction Model JSON (`ChangeSongIntent`, `SaveSongIntent`, `AMAZON.NextIntent`, `AMAZON.PauseIntent`, `AMAZON.ResumeIntent`, `AMAZON.StopIntent`)
+- [ ] Implement `LaunchRequestHandler` (morning greeting + `AudioPlayer.Play` Pick #1)
+- [ ] Implement `PlaybackNearlyFinishedHandler` (loop 30s preview **2x–3x** cleanly using token state)
+- [ ] Implement `NextOrChangeSongHandler` (mark current track `SKIPPED`, switch to Backup #2 different vibe)
+- [ ] Implement `SaveSongHandler` (like + add to YT Music playlist + send Telegram template message + voice confirmation)
+- [ ] Implement `PlaybackFailedHandler` & `ExceptionHandler` (graceful fallback to Backup #3)
+
+---
+
+## Phase 6: Cloud Deployment, Cron & End-to-End Verification
+- [ ] Write infrastructure template (AWS SAM `template.yaml` or CloudFormation) enforcing Provisioned DynamoDB + 7-day CloudWatch log retention
+- [ ] Deploy `recommender-lambda` + `alexa-lambda` to AWS
+- [ ] Configure **EventBridge Scheduler** (e.g., 2:00 AM IST daily) to run `recommender-lambda`
+- [ ] Configure **Alexa Scheduled Routine** (wake-up time) -> Custom Action `"open morning dj"`
+- [ ] Execute full test checklist in `TESTS.md` (unit tests, dry-run recommendation, Alexa simulator voice flows, real Echo wake-up test)
+

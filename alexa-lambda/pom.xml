@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.morningdj</groupId>
+        <artifactId>morning-dj-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>alexa-lambda</artifactId>
+    <name>Morning DJ Alexa Skill Lambda</name>
+    <description>Private Alexa Custom Skill (ASK SDK v2) handling wake-up 3x AudioPlayer loops and voice feedback</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.morningdj</groupId>
+            <artifactId>core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+</project>
+

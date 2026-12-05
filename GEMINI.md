@@ -1,0 +1,31 @@
+# Morning DJ — Project Rules (Always Active)
+
+These rules govern all work in this workspace.
+
+## 1. Communication Rule
+- **Always respond in English.** Even if the user writes in Hinglish, Hindi, or any other language, reply strictly in clear, concise English.
+
+## 2. Official APIs & Zero Ban Risk
+- **Official APIs only.** Never use `yt-dlp`, Seal, browser cookie scraping, or unofficial private endpoints against YouTube, Amazon Music, or any other platform.
+- Never store or commit OAuth tokens, client secrets, Telegram bot tokens, or AWS credentials in source files or git. Use environment variables / AWS SSM Parameter Store / Secrets Manager.
+
+## 3. Music & Recommendation Constraints
+- **No AI-generated songs.** Every recommended track must pass real-artist/release verification (e.g., iTunes Search API + Last.fm / MusicBrainz signals).
+- Every picked song (primary and backups) must have a verified playable official HTTPS 30-second preview URL before selection.
+- Backup #2 must come from a different genre/vibe cluster than Pick #1 so "change the song" gives a genuinely different mood.
+
+## 4. AWS Free Tier Guardrails
+- Keep all AWS resources inside the **AWS Always Free Tier** (`Java 21` on AWS Lambda, EventBridge Scheduler, DynamoDB in **Provisioned Capacity** mode capped at <= 25 RCU / 25 WCU total, CloudWatch Logs retention set to 7 days).
+- Never provision DynamoDB in On-Demand mode for this personal project unless explicitly approved.
+
+## 5. Memory, Mistakes & Testing Discipline
+- **Post-Conversation File Sync Rule:** After every conversation/turn with the user, update all relevant project files (`docs/MEMORY.md`, `docs/TODO.md`, `docs/KNOWLEDGE_BASE.md`, `docs/MISTAKES.md`, `docs/TESTS.md`, rules, and skills) to reflect any new decisions, requirements, progress, or learnings before ending the turn.
+- Before major changes or coding sessions, read `docs/MEMORY.md`, `docs/MISTAKES.md`, `docs/KNOWLEDGE_BASE.md`, and `docs/TODO.md`.
+- Whenever an error, wrong assumption, API surprise, or failed command occurs, log the root cause and prevention rule in `docs/MISTAKES.md` immediately so it is never repeated.
+- Whenever a new pattern, API quirk, or architecture lesson is learned, update `docs/KNOWLEDGE_BASE.md` or create/update a skill under `.agents/skills/`.
+- Every behavior change must be covered by unit/integration tests defined in `docs/TESTS.md`.
+
+## 6. Standard Patterns & Edge-Case Prevention
+- **Standard Patterns Only:** Always build using proven, idiomatic Java 21 and cloud design patterns (Strategy/Provider interfaces, Repository pattern, explicit State Machine for Alexa playback/loops, Dependency Injection with `Clock`, Idempotency keys, and bounded Retries/Timeouts) so edge cases are prevented structurally rather than patched ad-hoc.
+- **Fail-Safe Defaults:** Every external API call (YouTube, Last.fm, MusicBrainz, iTunes/Deezer, Telegram, DynamoDB) must handle nulls, empty results, rate limits, timeouts, and duplicate invocations gracefully without breaking wake-up playback.
+

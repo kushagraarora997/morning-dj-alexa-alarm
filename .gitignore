@@ -1,0 +1,30 @@
+# Compiled / Build artifacts
+target/
+*.jar
+*.war
+*.class
+
+# Secrets & Environment
+.env
+.env.*
+*.pem
+*.key
+client_secret*.json
+oauth_tokens*.json
+secrets.yaml
+samconfig.toml
+.aws-sam/
+
+# IDEs & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+

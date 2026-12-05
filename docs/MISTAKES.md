@@ -1,0 +1,57 @@
+# Mistakes & Pre-Mortem Pitfalls Log
+
+Purpose: Record every mistake, failed assumption, or trap encountered during planning, building, and testing so we never repeat it.
+
+## Entry Format
+- **Date:** YYYY-MM-DD
+- **Context:** What we were trying to do
+- **Mistake / Trap:** What went wrong or almost went wrong
+- **Root Cause:** Why it happened
+- **Rule / Prevention:** Concrete safeguard going forward
+
+---
+
+## Pre-Mortem Traps Identified During Planning (2026-12-05)
+
+### 1. Assuming YouTube Data API v3 Exposes Watch History
+- **Context:** Designing taste ingestion from YouTube Music.
+- **Mistake / Trap:** Watch history (`HL` / history endpoint) was removed from YouTube Data API v3.
+- **Root Cause:** Google deprecated programmatic watch history access for privacy reasons.
+- **Rule / Prevention:** Never write code expecting `watchHistory` from YouTube Data API v3. Use `channels.list(mine=true)` -> `contentDetails.relatedPlaylists.likes` (`LL`), user playlists via `playlists.list` + `playlistItems.list`, and optional manual Google Takeout JSON import.
+
+### 2. Treating YouTube Music Likes (`LL`) as Clean Music-Only Data
+- **Context:** Reading liked songs from YouTube Music via the official YouTube Data API v3.
+- **Mistake / Trap:** `LL` contains *all* liked YouTube videos (vlogs, tutorials, comedy), not only songs.
+- **Root Cause:** YouTube Music shares its library backend with regular YouTube.
+- **Rule / Prevention:** Always filter `LL` items by music category (`categoryId = 10`) and cross-verify against music metadata APIs (iTunes Search / MusicBrainz / Last.fm), plus prioritize explicit YT Music playlists.
+
+### 3. Assuming Amazon Music Prime Works Like Spotify Premium for Alexa Automation
+- **Context:** Planning how to play today's song on Echo using existing Amazon Prime.
+- **Mistake / Trap:** Amazon Music Web API is closed/partner-only (no self-serve playlist mutation), and Amazon Music Prime locks Alexa to shuffle/station mode rather than guaranteed single-song playback.
+- **Root Cause:** Amazon restricts playlist APIs and reserves exact on-demand playback for Music Unlimited.
+- **Rule / Prevention:** Do not rely on Amazon Music API or Prime Alexa routines for exact dynamic track playback. Use a Private Alexa Skill (`AudioPlayer`) streaming verified official HTTPS preview URLs.
+
+### 4. Suggesting `yt-dlp` / Seal Scraping for Cloud Automation
+- **Context:** Exploring how to play full songs on Alexa.
+- **Mistake / Trap:** Using Seal/`yt-dlp` in AWS Lambda / GitHub Actions breaks the "official API / zero ban risk" rule and quickly triggers YouTube cloud-IP bot blocks.
+- **Root Cause:** Seal is an Android `yt-dlp` client, not an official server API, and cloud IPs are heavily rate-limited/flagged.
+- **Rule / Prevention:** Never propose or integrate `yt-dlp`, Seal, or cookie scraping in this project.
+
+### 5. Putting DynamoDB in On-Demand Mode on AWS Free Tier
+- **Context:** Choosing free serverless storage for song history and today's picks.
+- **Mistake / Trap:** Selecting DynamoDB On-Demand mode incurs per-request charges from request #1.
+- **Root Cause:** AWS Always Free DynamoDB (25 RCU / 25 WCU) applies **only** to **Provisioned Capacity** mode.
+- **Rule / Prevention:** Always provision DynamoDB tables with **Provisioned** billing mode (e.g., 5 RCU / 5 WCU, well under the 25-unit Always Free limit).
+
+### 6. Expecting Voice Monkey or Alexa Reminders API to Launch Arbitrary Amazon Music Tracks
+- **Context:** Evaluating ways to trigger dynamic songs on Echo.
+- **Mistake / Trap:** Reminders API only does TTS text notifications; Voice Monkey triggers static routines or direct MP3 URLs, not silent dynamic Amazon Music commands.
+- **Root Cause:** Alexa platform security blocks third-party APIs from issuing silent music-provider voice commands.
+- **Rule / Prevention:** Use ASK SDK v2 `AudioPlayer` inside our own Private Alexa Skill for dynamic playback.
+
+### 7. Expecting `image-generator` Subagent to Write Directly Into Project Workspace as PNG
+- **Context:** Creating architecture diagram PNGs inside `architecture-diagrams/`.
+- **Mistake / Trap:** `image-generator` always saves `.jpg` into the conversation artifact directory and has no filesystem tools to move or convert files into the project folder.
+- **Root Cause:** Subagent capability limitation (`generate_image` outputs `.jpg` only to artifact dir).
+- **Rule / Prevention:** After `image-generator` completes, verify the `.jpg` with `read_file` and convert/save it to `architecture-diagrams/*.png` from the parent agent.
+
