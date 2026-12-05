@@ -32,7 +32,7 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 
 ## Phase 1: Java 21 Maven Project Scaffolding
 - [x] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
-- [/] Configure lightweight dependencies (`junit-jupiter` and `jackson-databind` added to `core`, `java.net.http.HttpClient` transport wired; AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, ASK SDK v2, and YouTube REST client remaining)
+- [/] Configure lightweight dependencies (`junit-jupiter`, `jackson-databind`, and AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient` added to `core`; ASK SDK v2 remaining for `alexa-lambda`)
 - [x] Define core domain models, state machine, clock resolver & escapers (`TrackSlot`, `PreviewProvider`, `PreviewReference`, `TrackCandidate`, `FeedbackAction`, `MorningMood`, `SlotState`, `DailySlate`, `PlaybackToken`, `SlateDateResolver`, `PlaybackDecision`, `SlateTransition`, `SlotTransitionStateMachine`, `TextEscapers`)
 - [x] Define core port interfaces & shared resilient HTTP client (`SlateRepository`, `TrackHistoryRepository`, `PreviewResolver`, `MusicDiscoveryProvider`, `YouTubeFeedbackWriter`, `NotificationSender`, `ResilientHttpClient`)
 - [x] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template (with `sendOperationalAlert`)
@@ -61,11 +61,11 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 
 ---
 
-## Phase 4: DynamoDB Persistence (Always Free Provisioned Mode)
-- [ ] Design & provision DynamoDB table(s) in **Provisioned Capacity** mode (e.g., 5 RCU / 5 WCU)
-  - [ ] `MorningDjDailySlate` (PK: `date`, stores Primary, Backup2, Backup3, activeSlot, currentLoop)
-  - [ ] `MorningDjTrackHistory` (PK: `trackKey`, stores plays, skips, saves, lastPlayedAt, resolvedYoutubeVideoId)
-- [ ] Implement `DynamoDbRepository` in `core`
+## Phase 4: DynamoDB Persistence (Always Free Provisioned Mode) & SSM Config
+- [x] Design single-table Provisioned schema (`MorningDj`, `PK = SLATE#yyyy-MM-dd` / `SLATE#LATEST` / `HISTORY`, zero GSIs, zero `Scan` calls)
+- [x] Implement `DynamoDbTrackRepository` (`SlateRepository` + `TrackHistoryRepository`), `DynamoDbSlateCodec`, `DynamoTableClient`, and `AwsClientsFactory` (`UrlConnectionHttpClient`) in `core`
+- [x] Implement `ParameterStoreReader` and `AwsRuntimeConfigLoader` (Env Var -> AWS SSM Parameter Store precedence)
+- [ ] Provision `MorningDj` table in **Provisioned Capacity** mode (`5 RCU / 5 WCU`) inside `infra/template.yaml` (Slice 7)
 
 ---
 

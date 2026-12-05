@@ -122,7 +122,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`56` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #11: Recommender Engine & Official YouTube Data API v3 Integration (Slice 4)
-- **Branch / Type:** `feat/recommender-and-youtube` (`feat`) -> targeting `main`.
+- **Branch / Type:** `feat/recommender-and-youtube` (`feat`) -> merged into `main` (`a3681af`).
 - **Why / Context:** Complete Phase 2 + Phase 3 scoring engine inside `core`, connecting official YouTube Music library taste reads and voice-save writes with cooldown-aware, diverse 3-slot daily slate curation.
 - **Key Decisions & Changes:**
   - **HTTP Helpers (`HttpRequestData`):** Added `postForm` and authorized `postJson` convenience factories.
@@ -130,6 +130,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **Official YouTube Data API v3 (`com.morningdj.core.youtube`):** Added `YouTubeConfig`, `YouTubeOAuthException`, `YouTubeOAuthClient` (instance-scoped synchronized Bearer token cache + `invalid_grant` Telegram operational alert), `YouTubeApiSupport` (automatic `401` token refresh retry), `YouTubeLibraryReader` (`LL` filtered strictly to `categoryId == "10"` via batched `videos.list` + explicit user playlists), and `YouTubeHttpFeedbackWriter` (cache-first `resolveVideoId`, `videos.rate`, and `playlistItems.insert` with one-time private playlist auto-creation).
   - **Tests & Docs:** Added 6 offline JUnit 5 tests (`RecommenderEngineTest`, `YouTubeOAuthClientTest`, `YouTubeLibraryReaderTest`, `YouTubeHttpFeedbackWriterTest`) and synced `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`62` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #12: Single-Table Provisioned DynamoDB Repository & AWS SSM Config Loader (Slice 5)
+- **Branch / Type:** `feat/dynamodb-and-aws-config` (`feat`) -> targeting `main`.
+- **Why / Context:** Implement Phase 4 persistence and runtime configuration loading in `core`, staying strictly within AWS Always Free Tier (`UrlConnectionHttpClient`, single Provisioned table design, zero full-table `Scan` operations).
+- **Key Decisions & Changes:**
+  - **AWS SDK v2 (`pom.xml`, `core/pom.xml`):** Added AWS SDK v2 BOM (`2.29.52`) plus `dynamodb`, `ssm`, and `url-connection-client` while excluding `netty-nio-client` and `apache-client` for fast Lambda SnapStart cold starts.
+  - **Single-Table DynamoDB (`com.morningdj.core.aws`):** Added `DynamoTableClient`, `AwsClientsFactory`, `DynamoDbSlateCodec`, and `DynamoDbTrackRepository` (`PK = SLATE#<date>`, `PK = SLATE#LATEST`, `PK = HISTORY` / `SK = <trackKey>`, atomic idempotent `saveIfAbsent` via `attribute_not_exists(PK)`, condition-guarded `SLATE#LATEST` pointer preventing historical writes from regressing newer dates, paginated `Query` on `PK=HISTORY`, and atomic `ADD` feedback counters).
+  - **SSM Config Loader (`ParameterStoreReader`, `AwsRuntimeConfigLoader`):** Added Env Var -> AWS SSM Parameter Store precedence for DynamoDB table name, Telegram, Last.fm, and YouTube OAuth credentials.
+  - **Tests & Docs:** Added 6 offline JUnit 5 tests (`DynamoDbTrackRepositoryTest`, `AwsRuntimeConfigLoaderTest`) and synced `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`68` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 
