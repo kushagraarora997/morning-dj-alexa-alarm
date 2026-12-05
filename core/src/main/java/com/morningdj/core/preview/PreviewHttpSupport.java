@@ -6,6 +6,7 @@ import com.morningdj.core.domain.PreviewReference;
 import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
+import com.morningdj.core.util.LogDiagnostics;
 import com.morningdj.core.util.TrackTextNormalizer;
 
 import java.net.URI;
@@ -39,8 +40,8 @@ final class PreviewHttpSupport {
             );
             if (!response.is2xx()) {
                 LOGGER.log(System.Logger.Level.WARNING,
-                        "{0} request returned status={1} for uri={2}",
-                        providerLabel, response.statusCode(), uri);
+                        "[MDJ-PREVIEW-HTTP] provider={0} status={1} uri={2} body={3}",
+                        providerLabel, response.statusCode(), LogDiagnostics.sanitizeUri(uri), LogDiagnostics.truncate(response.body()));
                 return Optional.empty();
             }
             if (response.body().isBlank()) {
@@ -49,8 +50,8 @@ final class PreviewHttpSupport {
             return Optional.of(objectMapper.readTree(response.body()));
         } catch (Exception ex) {
             LOGGER.log(System.Logger.Level.WARNING,
-                    "{0} lookup failed gracefully for uri={1}: {2}",
-                    providerLabel, uri, ex.getMessage());
+                    "[MDJ-PREVIEW-IO] provider={0} uri={1} err={2}",
+                    providerLabel, LogDiagnostics.sanitizeUri(uri), LogDiagnostics.describeException(ex));
             return Optional.empty();
         }
     }

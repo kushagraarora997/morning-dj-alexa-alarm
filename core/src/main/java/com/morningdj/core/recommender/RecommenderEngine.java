@@ -10,6 +10,7 @@ import com.morningdj.core.port.MusicDiscoveryProvider.DiscoveryCandidate;
 import com.morningdj.core.port.SlateRepository;
 import com.morningdj.core.port.TrackHistoryRepository;
 import com.morningdj.core.port.YouTubeFeedbackWriter;
+import com.morningdj.core.util.LogDiagnostics;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -36,6 +37,8 @@ public final class RecommenderEngine {
      */
     public record GenerationResult(DailySlate slate, boolean newlyGenerated) {
     }
+
+    private static final System.Logger LOGGER = System.getLogger(RecommenderEngine.class.getName());
 
     private static final List<String> UPBEAT_TAGS = List.of(
             "rock", "pop", "synth-pop", "indie-rock", "hindi-indie-rock", "electronic",
@@ -125,16 +128,29 @@ public final class RecommenderEngine {
             }
         }
 
-        TrackCandidate primary = pickPrimary(verifiedDiscoveries, eligibleSeeds);
-        TrackCandidate backup2 = pickDifferentGenreBackup(primary, verifiedDiscoveries, eligibleSeeds);
-        TrackCandidate backup3 = pickComfortFallback(primary, backup2, eligibleSeeds, verifiedDiscoveries);
+        try {
+            TrackCandidate primary = pickPrimary(verifiedDiscoveries, eligibleSeeds);
+            TrackCandidate backup2 = pickDifferentGenreBackup(primary, verifiedDiscoveries, eligibleSeeds);
+            TrackCandidate backup3 = pickComfortFallback(primary, backup2, eligibleSeeds, verifiedDiscoveries);
 
-        return DailySlate.of(
-                today,
-                ensureYoutubeVideoId(primary),
-                ensureYoutubeVideoId(backup2),
-                ensureYoutubeVideoId(backup3)
-        );
+            DailySlate slate = DailySlate.of(
+                    today,
+                    ensureYoutubeVideoId(primary),
+                    ensureYoutubeVideoId(backup2),
+                    ensureYoutubeVideoId(backup3)
+            );
+            LOGGER.log(System.Logger.Level.INFO,
+                    "[MDJ-REC-BUILT] date={0} mood={1} primary={2} backup2={3} backup3={4} verified={5} excluded={6}",
+                    today, mood, primary.trackKey(), backup2.trackKey(), backup3.trackKey(),
+                    verifiedDiscoveries.size(), excludedKeys.size());
+            return slate;
+        } catch (InsufficientCandidatesException ex) {
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-REC-INSUFFICIENT] date={0} mood={1} seeds={2} discovered={3} excluded={4} verified={5} eligibleSeeds={6} reason={7}",
+                    today, mood, seedTracks.size(), discovered.size(), excludedKeys.size(),
+                    verifiedDiscoveries.size(), eligibleSeeds.size(), LogDiagnostics.truncate(ex.getMessage()));
+            throw ex;
+        }
     }
 
     private List<DiscoveryCandidate> filterAndRankRaw(

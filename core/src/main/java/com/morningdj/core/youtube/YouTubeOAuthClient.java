@@ -6,6 +6,7 @@ import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
 import com.morningdj.core.port.NotificationSender;
+import com.morningdj.core.util.LogDiagnostics;
 import com.morningdj.core.util.TrackTextNormalizer;
 
 import java.time.Clock;
@@ -22,6 +23,7 @@ import java.util.Optional;
  */
 public final class YouTubeOAuthClient {
 
+    private static final System.Logger LOGGER = System.getLogger(YouTubeOAuthClient.class.getName());
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
     private static final Duration EXPIRY_SAFETY_MARGIN = Duration.ofSeconds(60);
 
@@ -88,7 +90,10 @@ public final class YouTubeOAuthClient {
         } catch (YouTubeOAuthException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new YouTubeOAuthException("Failed to refresh YouTube access token: " + ex.getMessage(), ex);
+            LOGGER.log(System.Logger.Level.ERROR,
+                    "[MDJ-YT-AUTH-IO] tokenUri={0} err={1}",
+                    LogDiagnostics.sanitizeUri(config.tokenUri()), LogDiagnostics.describeException(ex));
+            throw new YouTubeOAuthException("Failed to refresh YouTube access token: " + LogDiagnostics.describeException(ex), ex);
         }
     }
 
@@ -101,6 +106,9 @@ public final class YouTubeOAuthClient {
 
     private void handleAuthFailure(int statusCode, String body) {
         String errorCode = extractErrorCode(body);
+        LOGGER.log(System.Logger.Level.ERROR,
+                "[MDJ-YT-AUTH] status={0} error={1} body={2}",
+                statusCode, errorCode.isEmpty() ? "<none>" : errorCode, LogDiagnostics.truncate(body));
         alertSender.ifPresent(sender -> sender.sendOperationalAlert(
                 "YouTube OAuth Refresh Failed",
                 "HTTP " + statusCode + (errorCode.isEmpty() ? "" : " (" + errorCode + ")")

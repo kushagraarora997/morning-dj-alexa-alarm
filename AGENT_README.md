@@ -8,10 +8,10 @@
 
 - **Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
 - **Local Workspace Root:** `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` *(make sure VS Code / Antigravity opens this folder as the active workspace, not a subfolder like `.agents\rules`)*.
-- **Active Default Branch:** `main` (PRs #1–#12 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
-- **Current Phase:** **`core` Module Complete (Slices 1–5, `68` JUnit 5 tests passing via `mvn clean test`)**
+- **Active Default Branch:** `main` (PRs #1–#13 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
+- **Current Phase:** **`core` Module Complete & Hardened (Slices 1–5 + PR #13, `72` JUnit 5 tests passing via `mvn clean test`)**
   - Multi-module Maven layout (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`).
-  - Implemented all `core` packages across `com.morningdj.core.{domain,state,port,http,notify,preview,discovery,recommender,youtube,aws,util}` (pure domain/state machine, ports, `ResilientHttpClient`, `TelegramNotificationSender`, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube OAuth/`LibraryReader`/`FeedbackWriter`, Single-Table `DynamoDbTrackRepository`, and `AwsRuntimeConfigLoader`).
+  - Implemented & exception/log-hardened all `core` packages (`domain`, `state`, `port`, `http`, `notify`, `preview`, `discovery`, `recommender`, `youtube`, `aws`, `util`) with `[MDJ-*]` structured logs, `LogDiagnostics` secret redaction, `YouTubeApiException`, and `DynamoDbRepositoryException`.
   - Remaining slices: `recommender-lambda` & `alexa-lambda` handlers (`Slice 6`) and AWS SAM `infra/template.yaml` (`Slice 7`).
 - **Java Toolchain Decision (Verified):**
   - **Local JDK:** **JDK 27** (`C:\Program Files\Java\jdk-27`, `openjdk version "27"`) is installed alongside JDK 25 (`C:\Program Files\Eclipse Adoptium\jdk-25.0.2.10-hotspot`), JDK 20, and default JDK 11.0.2.
@@ -72,6 +72,6 @@ GitHub CLI (`gh` v2.95.0) is installed and authenticated as `kushagraarora997`. 
    - Morning wake-up time, mood preference (e.g., upbeat weekdays vs. chill weekends), preview loop count (`2x` vs `3x`), and playlist name (`"Alexa Morning Discography"`).
    - Readiness of external accounts/keys (Google Cloud YouTube OAuth App set to `"In Production"` personal mode, Last.fm API key, Telegram `@BotFather` bot + `chat_id`, AWS Free Tier + `$1` budget alert, Alexa Developer Console Private Skill).
 2. **Continue Incremental Feature Slices (Next Up = Slice 6):**
-   - **Done (`#7`–`#12`):** Full `core` module (Slices 1–5: domain, state machine, ports, `ResilientHttpClient`, Telegram notifier, iTunes/Deezer previews, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube OAuth/`LibraryReader`/`FeedbackWriter`, Single-Table `DynamoDbTrackRepository`, and `AwsRuntimeConfigLoader` via SSM) — **68 tests passing**.
+   - **Done (`#7`–`#13`):** Full `core` module (Slices 1–5 + PR #13 structured exception & `[MDJ-*]` CloudWatch logging hardening across HTTP, Telegram, Previews, Last.fm, MusicBrainz, Recommender, YouTube, DynamoDB, and SSM) — **72 tests passing**.
    - **Slice 6 (`feat/lambda-handlers-and-alexa-skill`):** `recommender-lambda` + `alexa-lambda` ASK SDK v2 handlers (`Launch`, directive-only `PlaybackNearlyFinished`, `Next`/`ChangeSong`, idempotent `SaveSong`, `PlaybackFailed` + preview refresh) & interaction model JSON.
    - **Slice 7 (`feat/infra-sam-template`):** AWS SAM `template.yaml` (`ARM64`, SnapStart `:live`, Provisioned `MorningDj` DynamoDB `5 RCU / 5 WCU`, EventBridge cron, SSM params, 7-day CloudWatch logs).

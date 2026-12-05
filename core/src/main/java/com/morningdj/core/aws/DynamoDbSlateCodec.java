@@ -9,6 +9,7 @@ import com.morningdj.core.domain.PreviewReference;
 import com.morningdj.core.domain.SlotState;
 import com.morningdj.core.domain.TrackCandidate;
 import com.morningdj.core.domain.TrackSlot;
+import com.morningdj.core.util.LogDiagnostics;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 import java.io.UncheckedIOException;
@@ -87,7 +88,8 @@ final class DynamoDbSlateCodec {
             return Optional.of(new DailySlate(date, activeSlot, slots));
         } catch (Exception ex) {
             LOGGER.log(System.Logger.Level.WARNING,
-                    "Ignoring malformed DailySlate item in DynamoDB: {0}", ex.getMessage());
+                    "[MDJ-DDB-CODEC] Ignoring malformed DailySlate item pk={0} date={1} err={2}",
+                    stringAttr(item, "PK"), stringAttr(item, "slateDate"), LogDiagnostics.describeException(ex));
             return Optional.empty();
         }
     }

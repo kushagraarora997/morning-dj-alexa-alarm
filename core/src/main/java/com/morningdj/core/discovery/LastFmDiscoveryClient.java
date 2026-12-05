@@ -8,6 +8,7 @@ import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
 import com.morningdj.core.port.MusicDiscoveryProvider;
+import com.morningdj.core.util.LogDiagnostics;
 import com.morningdj.core.util.TrackTextNormalizer;
 
 import java.net.URI;
@@ -121,7 +122,7 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                         + "&track=" + TrackTextNormalizer.urlEncode(title)
                         + "&autocorrect=1&limit=" + limit
         );
-        return fetchJson(uri)
+        return fetchJson(uri, "track.getSimilar")
                 .map(root -> toNodeList(root.path("similartracks").path("track")))
                 .orElse(List.of());
     }
@@ -132,7 +133,7 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                 "&artist=" + TrackTextNormalizer.urlEncode(artist)
                         + "&autocorrect=1&limit=" + limit
         );
-        return fetchJson(uri)
+        return fetchJson(uri, "artist.getTopTracks")
                 .map(root -> toNodeList(root.path("toptracks").path("track")))
                 .orElse(List.of());
     }
@@ -144,7 +145,7 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                         + "&track=" + TrackTextNormalizer.urlEncode(title)
                         + "&autocorrect=1"
         );
-        Optional<JsonNode> root = fetchJson(uri);
+        Optional<JsonNode> root = fetchJson(uri, "track.getInfo");
         if (root.isEmpty()) {
             return new TrackInfo("", fallbackGenre, 0L);
         }
@@ -162,24 +163,32 @@ public final class LastFmDiscoveryClient implements MusicDiscoveryProvider {
                 + "&format=json");
     }
 
-    private Optional<JsonNode> fetchJson(URI uri) {
+    private Optional<JsonNode> fetchJson(URI uri, String apiMethod) {
         try {
             HttpResponseData response = httpClient.execute(
                     HttpRequestData.get(uri, Map.of("Accept", "application/json"), TIMEOUT)
             );
-            if (!response.is2xx() || response.body().isBlank()) {
+            if (!response.is2xx()) {
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-LASTFM-HTTP] method={0} status={1} uri={2} body={3}",
+                        apiMethod, response.statusCode(), LogDiagnostics.sanitizeUri(uri), LogDiagnostics.truncate(response.body()));
+                return Optional.empty();
+            }
+            if (response.body().isBlank()) {
                 return Optional.empty();
             }
             JsonNode root = objectMapper.readTree(response.body());
             if (root.has("error")) {
                 LOGGER.log(System.Logger.Level.WARNING,
-                        "Last.fm returned error={0} message={1}",
-                        root.path("error").asInt(), root.path("message").asText(""));
+                        "[MDJ-LASTFM-API] method={0} error={1} message={2}",
+                        apiMethod, root.path("error").asInt(), LogDiagnostics.truncate(root.path("message").asText("")));
                 return Optional.empty();
             }
             return Optional.of(root);
         } catch (Exception ex) {
-            LOGGER.log(System.Logger.Level.WARNING, "Last.fm request failed gracefully: {0}", ex.getMessage());
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-LASTFM-IO] method={0} err={1}",
+                    apiMethod, LogDiagnostics.describeException(ex));
             return Optional.empty();
         }
     }

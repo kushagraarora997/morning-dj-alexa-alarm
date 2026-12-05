@@ -6,8 +6,10 @@ import com.morningdj.core.domain.FeedbackAction;
 import com.morningdj.core.domain.TrackCandidate;
 import com.morningdj.core.port.SlateRepository;
 import com.morningdj.core.port.TrackHistoryRepository;
+import com.morningdj.core.util.LogDiagnostics;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
@@ -26,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Single-table AWS DynamoDB implementation of both {@link SlateRepository} and {@link TrackHistoryRepository},
@@ -43,6 +46,8 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
     static final String PK_LATEST = "SLATE#LATEST";
     static final String PK_HISTORY = "HISTORY";
     static final String SK_METADATA = "METADATA";
+
+    private static final System.Logger LOGGER = System.getLogger(DynamoDbTrackRepository.class.getName());
 
     private final DynamoTableClient tableClient;
     private final String tableName;
@@ -79,13 +84,16 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
     public boolean saveIfAbsent(DailySlate slate) {
         Objects.requireNonNull(slate, "slate must not be null");
         Instant now = clock.instant();
+        String pk = slatePk(slate.date());
         try {
-            tableClient.putItem(PutItemRequest.builder()
+            executeDdb("saveIfAbsent", pk, () -> tableClient.putItem(PutItemRequest.builder()
                     .tableName(tableName)
-                    .item(slateCodec.toItem(slatePk(slate.date()), slate, now))
+                    .item(slateCodec.toItem(pk, slate, now))
                     .conditionExpression("attribute_not_exists(PK)")
-                    .build());
+                    .build()));
         } catch (ConditionalCheckFailedException alreadyPresent) {
+            LOGGER.log(System.Logger.Level.INFO,
+                    "[MDJ-DDB-IDEMPOTENT] Slate already present table={0} pk={1}", tableName, pk);
             return false;
         }
 
@@ -97,10 +105,11 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
     public void update(DailySlate slate) {
         Objects.requireNonNull(slate, "slate must not be null");
         Instant now = clock.instant();
-        tableClient.putItem(PutItemRequest.builder()
+        String pk = slatePk(slate.date());
+        executeDdb("updateSlate", pk, () -> tableClient.putItem(PutItemRequest.builder()
                 .tableName(tableName)
-                .item(slateCodec.toItem(slatePk(slate.date()), slate, now))
-                .build());
+                .item(slateCodec.toItem(pk, slate, now))
+                .build()));
         updateLatestPointerIfCurrentOrNewer(slate, now);
     }
 
@@ -120,7 +129,8 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
                 queryBuilder.exclusiveStartKey(exclusiveStartKey);
             }
 
-            QueryResponse response = tableClient.query(queryBuilder.build());
+            QueryResponse response = executeDdb("queryHistory", PK_HISTORY,
+                    () -> tableClient.query(queryBuilder.build()));
             for (Map<String, AttributeValue> item : response.items()) {
                 String trackKey = stringAttr(item, "SK");
                 if (trackKey.isBlank()) {
@@ -143,13 +153,15 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
         if (trackKey == null || trackKey.isBlank()) {
             return Optional.empty();
         }
-        GetItemResponse response = tableClient.getItem(GetItemRequest.builder()
-                .tableName(tableName)
-                .key(Map.of(
-                        "PK", AttributeValue.fromS(PK_HISTORY),
-                        "SK", AttributeValue.fromS(trackKey.trim())
-                ))
-                .build());
+        String trimmedKey = trackKey.trim();
+        GetItemResponse response = executeDdb("findCachedYoutubeVideoId", PK_HISTORY + "#" + trimmedKey,
+                () -> tableClient.getItem(GetItemRequest.builder()
+                        .tableName(tableName)
+                        .key(Map.of(
+                                "PK", AttributeValue.fromS(PK_HISTORY),
+                                "SK", AttributeValue.fromS(trimmedKey)
+                        ))
+                        .build()));
         if (!response.hasItem()) {
             return Optional.empty();
         }
@@ -204,25 +216,26 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
             expr.append(" ADD ").append(String.join(", ", addClauses));
         }
 
-        tableClient.updateItem(UpdateItemRequest.builder()
-                .tableName(tableName)
-                .key(Map.of(
-                        "PK", AttributeValue.fromS(PK_HISTORY),
-                        "SK", AttributeValue.fromS(track.trackKey())
-                ))
-                .updateExpression(expr.toString())
-                .expressionAttributeValues(values)
-                .build());
+        executeDdb("recordOutcome", PK_HISTORY + "#" + track.trackKey(),
+                () -> tableClient.updateItem(UpdateItemRequest.builder()
+                        .tableName(tableName)
+                        .key(Map.of(
+                                "PK", AttributeValue.fromS(PK_HISTORY),
+                                "SK", AttributeValue.fromS(track.trackKey())
+                        ))
+                        .updateExpression(expr.toString())
+                        .expressionAttributeValues(values)
+                        .build()));
     }
 
     private Optional<DailySlate> getSlateByPk(String pk) {
-        GetItemResponse response = tableClient.getItem(GetItemRequest.builder()
+        GetItemResponse response = executeDdb("getSlate", pk, () -> tableClient.getItem(GetItemRequest.builder()
                 .tableName(tableName)
                 .key(Map.of(
                         "PK", AttributeValue.fromS(pk),
                         "SK", AttributeValue.fromS(SK_METADATA)
                 ))
-                .build());
+                .build()));
         if (!response.hasItem()) {
             return Optional.empty();
         }
@@ -231,14 +244,28 @@ public final class DynamoDbTrackRepository implements SlateRepository, TrackHist
 
     private void updateLatestPointerIfCurrentOrNewer(DailySlate slate, Instant updatedAt) {
         try {
-            tableClient.putItem(PutItemRequest.builder()
+            executeDdb("updateLatestPointer", PK_LATEST, () -> tableClient.putItem(PutItemRequest.builder()
                     .tableName(tableName)
                     .item(slateCodec.toItem(PK_LATEST, slate, updatedAt))
                     .conditionExpression("attribute_not_exists(slateDate) OR slateDate <= :d")
                     .expressionAttributeValues(Map.of(":d", AttributeValue.fromS(slate.date().toString())))
-                    .build());
+                    .build()));
         } catch (ConditionalCheckFailedException newerSlateAlreadyLatest) {
             // Preserve newer SLATE#LATEST pointer when updating an older historical slate
+        }
+    }
+
+    private <T> T executeDdb(String operation, String pk, Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (ConditionalCheckFailedException expectedCondition) {
+            throw expectedCondition;
+        } catch (DynamoDbException ex) {
+            String errorCode = ex.awsErrorDetails() != null ? ex.awsErrorDetails().errorCode() : "";
+            LOGGER.log(System.Logger.Level.ERROR,
+                    "[MDJ-DDB-ERROR] op={0} table={1} pk={2} status={3} awsError={4} err={5}",
+                    operation, tableName, pk, ex.statusCode(), errorCode, LogDiagnostics.describeException(ex));
+            throw new DynamoDbRepositoryException(operation, tableName, pk, ex);
         }
     }
 
