@@ -121,7 +121,7 @@ These traps were identified across [MISTAKES.md](MISTAKES.md), [KNOWLEDGE_BASE.m
 5. **Alexa Skill Region Alignment:** Before provisioning `infra/`, confirm the Alexa Developer Console endpoint region required for your Amazon Echo account marketplace (e.g., `eu-west-1` vs `us-east-1` vs `ap-south-1` default mapping) so `alexa-lambda` and DynamoDB sit in a valid low-latency region.
 6. **UTC vs. IST Date Boundary:** AWS Lambda runs in UTC (`02:00 IST` = `20:30 UTC` previous day). Every date lookup must use injected `Clock` with explicit `ZoneId` (`Asia/Kolkata`), never `LocalDate.now()`.
 7. **SSML & HTML Injection Failures:** Song titles containing `&`, `<`, `>`, or quotes break Alexa SSML speech and trigger Telegram `400 Bad Request`. Centralize strict SSML and HTML escaping utilities in `core` and test them explicitly.
-8. **Local Toolchain Mismatch (`JDK 11` vs `JDK 21`):** Default `JAVA_HOME` on this machine is `JDK 11.0.2`, whereas `pom.xml` sets `<maven.compiler.release>21</maven.compiler.release>`. Always set `JAVA_HOME` to JDK 21 (or JDK 25) before running `mvn test`.
+8. **Local Toolchain Mismatch (`JDK 11` vs `JDK 27` -> `--release 21`):** System `JAVA_HOME` is unset and `PATH` defaults to `JDK 11.0.2`, whereas `pom.xml` sets `<maven.compiler.release>21</maven.compiler.release>` for AWS Lambda `java21` compatibility. Always compile/test with `JAVA_HOME=C:\Program Files\Java\jdk-27` (verified `mvn clean test` passes).
 
 ---
 
@@ -129,7 +129,7 @@ These traps were identified across [MISTAKES.md](MISTAKES.md), [KNOWLEDGE_BASE.m
 
 Before writing the first Java source file in `core`, confirm or resolve these items from [TODO.md](TODO.md) and [MEMORY.md](MEMORY.md):
 - [x] **GitHub Branch Baseline:** `main` is the active GitHub default branch (PRs #1 and #2 merged cleanly); stale feature/legacy branches should stay cleaned up after PR merges.
-- [ ] **Local Java 21 Toolchain:** Switch `JAVA_HOME` from `JDK 11.0.2` to JDK 21 (or JDK 25) and verify `mvn test` runs cleanly on the parent reactor.
+- [/] **Local Java 21 Target Toolchain:** `C:\Program Files\Java\jdk-27` verified with `mvn clean test` (`--release 21` -> `BUILD SUCCESS`); set system `JAVA_HOME` globally so bare `mvn` does not pick JDK 11.0.2.
 - [ ] **Product Preferences:** Confirm wake-up time, morning mood preference (upbeat vs. chill), loop count (`2x` vs `3x`), and target playlist name (`"Alexa Morning Discography"`).
 - [ ] **External Accounts & Credentials (kept outside Git):**
   - Google Cloud Project + YouTube Data API v3 OAuth 2.0 refresh token

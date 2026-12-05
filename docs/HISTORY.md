@@ -20,7 +20,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **GitHub Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
 - **Active Default Branch:** `main` (never commit/push directly to `main` or `master`; always use feature branches + PRs).
 - **Development Phase:** **Phase 0 Complete (Planning, Rules, Architecture & Pre-Dev Audit)** — multi-module Maven skeleton (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`) exists; **no production Java business classes written yet**.
-- **Local Toolchain Note:** Default `JAVA_HOME` is `JDK 11.0.2`; JDK 25 is installed (switch `JAVA_HOME` to JDK 21/25 before `mvn test` since `pom.xml` sets `<maven.compiler.release>21</maven.compiler.release>`).
+- **Local Toolchain Note:** `C:\Program Files\Java\jdk-27` (`openjdk version "27"`) is installed and verified with `mvn clean test` compiling to Java 21 bytecode (`<maven.compiler.release>21</maven.compiler.release>` for AWS Lambda `java21`); Windows `JAVA_HOME` is unset by default so bare `mvn` falls back to `JDK 11.0.2` unless `JAVA_HOME` is set. Also see [AGENT_README.md](../AGENT_README.md).
 
 ---
 
@@ -58,11 +58,19 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Outcome:** Executed full 5-step pipeline on PR #3 and codified it in `GEMINI.md`, `project-rules.md`, `SKILL.md`, `MEMORY.md`, `TODO.md`, and `PROJECT_SPEC.md`.
 
 ### 2026-12-05 — PR #4: Persistent History Log, Tailored PR Descriptions & Mandatory PR Review Comments
-- **Branch:** `docs/history-log-and-pr-review-rules` (in progress).
+- **Branch:** `docs/history-log-and-pr-review-rules` (`51b5fa7`) -> **PR #4** merged into `main` (`5b20695`, `2026-12-05T10:27:45Z`).
 - **Why:** User requested that:
   1. Every PR description/title be tailored specifically to its change type (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`).
   2. Every PR receive substantive **review comments** (`gh pr review --comment`), not bare rubber-stamps.
   3. All steps and decisions be recorded chronologically in `docs/HISTORY.md` so any future session/agent can immediately understand the project's full history and troubleshoot issues if Gemini is closed.
+
+### 2026-12-05 — PR #5: JDK 27 Verification (Java 21 Target) & AI Agent Handoff README
+- **Branch:** `docs/agent-handoff-readme` (in progress).
+- **Why:** User installed **JDK 27**, confirmed **Java 21** as the feature development/runtime target, and requested a dedicated AI Agent handoff README before restarting VS Code.
+- **Decisions & Verification:**
+  - Verified `C:\Program Files\Java\jdk-27` (`openjdk version "27"`) compiles/runs `mvn clean test` cleanly across all 4 Maven modules targeting `--release 21` (kept at 21 because AWS Lambda's managed Java LTS runtime + SnapStart supports `java21`).
+  - Documented that system `JAVA_HOME` is currently unset (bare `mvn` picks `JDK 11.0.2`), so future sessions should set `JAVA_HOME=C:\Program Files\Java\jdk-27`.
+  - Created root [AGENT_README.md](../AGENT_README.md) and synced `README.md`, `docs/MEMORY.md`, `docs/TODO.md`, `docs/PROJECT_SPEC.md`, and `docs/HISTORY.md`.
 
 ---
 

@@ -9,8 +9,9 @@ Personal, **100% official-API** music recommendation engine that learns from you
 ```text
 morning-dj/
 ├── .agents/                         # Antigravity project rules & skills
+├── AGENT_README.md                  # Cold-start handoff README for AI Agent sessions
 ├── GEMINI.md                        # Always-active workspace rules
-├── pom.xml                          # Parent Maven project (Java 21)
+├── pom.xml                          # Parent Maven project (Java 21 target bytecode)
 ├── core/                            # Domain models, recommender, API clients, DynamoDB repo
 ├── recommender-lambda/              # 2:00 AM EventBridge cron Lambda
 ├── alexa-lambda/                    # Private Alexa Custom Skill Lambda (ASK SDK v2)
@@ -29,6 +30,7 @@ morning-dj/
 
 ## Documentation & Diagrams
 
+- [AI Agent Handoff README](AGENT_README.md)
 - [Project History & Agent Handoff](docs/HISTORY.md)
 - [Project Specification & Pre-Dev Blueprint](docs/PROJECT_SPEC.md)
 - [Architecture Options & Enhancements](docs/ARCHITECTURE_OPTIONS.md)

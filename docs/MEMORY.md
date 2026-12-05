@@ -33,10 +33,10 @@ Last Updated: 2026-12-05
 ## 3. Current Phase & Open Decisions
 - **Project Working Name:** **Morning DJ** (folder: `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj`; GitHub repo: `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`).
 - **Current Phase:** Planning & Project Structure Ready (multi-module Maven + Git initialized; no Java business code written yet).
-- **Local Toolchain Verified:** Maven `3.9.16`, Git `2.51.2`, default `JAVA_HOME` is JDK `11.0.2` (JDK `20` and JDK `25` also installed—use JDK 25 or install JDK 21 when compiling `--release 21` for AWS Lambda `java21`).
+- **Local Toolchain Verified:** Maven `3.9.16`, Git `2.51.2`, **JDK 27** (`C:\Program Files\Java\jdk-27`, verified `mvn clean test` with `--release 21` -> `BUILD SUCCESS`), plus JDK 25, JDK 20, and default `PATH` JDK `11.0.2` (always set `JAVA_HOME=C:\Program Files\Java\jdk-27` until system `JAVA_HOME` is updated; keep `<maven.compiler.release>21</maven.compiler.release>` for AWS Lambda `java21` SnapStart runtime compatibility).
 - **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files + `docs/HISTORY.md` after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries); **Git hygiene & automated PR workflow** (`main` is the active GitHub default branch; never push directly to `main`/`master`—always cut a branch, audit `git status` + `git diff --cached`, sync docs & `docs/HISTORY.md` on every commit, open a PR via `gh` with a type-tailored description for `feat`/`fix`/`docs`/`chore`, run **Files Changed -> Correct-File Verification -> Detailed PR Review Comments**, fix any incorrect files before merging, and auto-merge with `--merge --delete-branch`).
 - **Project Layout & Artifacts:**
-  - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`
+  - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`, `AGENT_README.md`
   - `docs/HISTORY.md` (append-only chronological log of all decisions, commits, PRs, and cold-start agent onboarding)
   - `docs/PROJECT_SPEC.md` (unified pre-development specification, data contracts, risk register, and readiness gates)
   - `docs/ARCHITECTURE_OPTIONS.md` (design patterns blueprint, tech stack comparison, SnapStart/ARM64/single-table DynamoDB/ListenBrainz research, and zero-cost optional enhancements)
