@@ -112,7 +112,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`53` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #10: Deep Code Audit of Slices 1–3 + Mistakes/Memory/Knowledge Base Sync
-- **Branch / Type:** `fix/review-slices-1-to-3-and-docs-sync` (`fix`) -> targeting `main`.
+- **Branch / Type:** `fix/review-slices-1-to-3-and-docs-sync` (`fix`) -> merged into `main` (`cd96aa8`).
 - **Why / Context:** Perform a full line-by-line review of Slices 1–3, harden subtle boundary bugs, log all implementation mistakes & engineering learnings permanently, record exact test results, and sync `KNOWLEDGE_BASE.md` + `AGENT_README.md`.
 - **Key Decisions & Changes:**
   - **Canonical Key Unification (`TrackCandidate`):** Delegated `TrackCandidate.normalizeKey` to `TrackTextNormalizer.normalizeForComparison` (with safe fallback) so noisy YouTube titles and Last.fm tracks always share identical deduplication keys.
@@ -120,6 +120,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **Discovery Robustness (`MusicBrainzClient`, `LastFmDiscoveryClient`):** Sanitized backslashes alongside quotes in MusicBrainz Lucene queries and preserved inline Last.fm listener/playcount stats if `track.getInfo` fails.
   - **Docs & Learnings Synced:** Logged mistakes #12–#16 in [docs/MISTAKES.md](MISTAKES.md), recorded full 56-test breakdown + coding discipline learnings in [docs/MEMORY.md](MEMORY.md), updated [docs/KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) & [docs/TESTS.md](TESTS.md), and synced [AGENT_README.md](../AGENT_README.md) from Phase 0 to Slices 1–3 Complete.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`56` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #11: Recommender Engine & Official YouTube Data API v3 Integration (Slice 4)
+- **Branch / Type:** `feat/recommender-and-youtube` (`feat`) -> targeting `main`.
+- **Why / Context:** Complete Phase 2 + Phase 3 scoring engine inside `core`, connecting official YouTube Music library taste reads and voice-save writes with cooldown-aware, diverse 3-slot daily slate curation.
+- **Key Decisions & Changes:**
+  - **HTTP Helpers (`HttpRequestData`):** Added `postForm` and authorized `postJson` convenience factories.
+  - **Recommender Engine (`com.morningdj.core.recommender`):** Added `RecommenderConfig`, `InsufficientCandidatesException`, and `RecommenderEngine` (30-day cooldown + skipped-track exclusion via `TrackHistoryRepository`, weekday upbeat vs. weekend chill scoring, strict Pick #1 vs. Backup #2 genre separation, familiar seed fallback for Backup #3, cached/pre-resolved `youtubeVideoId`, and idempotent `generateAndPersistTodaySlate`).
+  - **Official YouTube Data API v3 (`com.morningdj.core.youtube`):** Added `YouTubeConfig`, `YouTubeOAuthException`, `YouTubeOAuthClient` (instance-scoped synchronized Bearer token cache + `invalid_grant` Telegram operational alert), `YouTubeApiSupport` (automatic `401` token refresh retry), `YouTubeLibraryReader` (`LL` filtered strictly to `categoryId == "10"` via batched `videos.list` + explicit user playlists), and `YouTubeHttpFeedbackWriter` (cache-first `resolveVideoId`, `videos.rate`, and `playlistItems.insert` with one-time private playlist auto-creation).
+  - **Tests & Docs:** Added 6 offline JUnit 5 tests (`RecommenderEngineTest`, `YouTubeOAuthClientTest`, `YouTubeLibraryReaderTest`, `YouTubeHttpFeedbackWriterTest`) and synced `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`62` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 

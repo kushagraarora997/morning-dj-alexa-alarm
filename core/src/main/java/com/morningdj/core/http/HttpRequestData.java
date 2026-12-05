@@ -57,11 +57,36 @@ public record HttpRequestData(
      * Builds an HTTP POST request carrying a UTF-8 JSON payload.
      */
     public static HttpRequestData postJson(URI uri, String jsonBody, Duration timeout) {
+        return postJson(uri, jsonBody, Map.of(), timeout);
+    }
+
+    /**
+     * Builds an HTTP POST request carrying a UTF-8 JSON payload merged with additional headers (e.g., Auth).
+     */
+    public static HttpRequestData postJson(
+            URI uri,
+            String jsonBody,
+            Map<String, String> extraHeaders,
+            Duration timeout
+    ) {
+        Map<String, String> merged = new LinkedHashMap<>();
+        merged.put("Content-Type", "application/json; charset=UTF-8");
+        merged.put("Accept", "application/json");
+        if (extraHeaders != null) {
+            merged.putAll(extraHeaders);
+        }
+        return new HttpRequestData(uri, "POST", merged, jsonBody, timeout);
+    }
+
+    /**
+     * Builds an HTTP POST request carrying an {@code application/x-www-form-urlencoded} body.
+     */
+    public static HttpRequestData postForm(URI uri, String formBody, Duration timeout) {
         return new HttpRequestData(
                 uri,
                 "POST",
-                Map.of("Content-Type", "application/json; charset=UTF-8", "Accept", "application/json"),
-                jsonBody,
+                Map.of("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8", "Accept", "application/json"),
+                formBody,
                 timeout
         );
     }

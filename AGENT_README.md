@@ -8,11 +8,11 @@
 
 - **Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
 - **Local Workspace Root:** `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` *(make sure VS Code / Antigravity opens this folder as the active workspace, not a subfolder like `.agents\rules`)*.
-- **Active Default Branch:** `main` (PRs #1–#10 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
-- **Current Phase:** **Core Slices 1–3 Complete & Reviewed (`56` JUnit 5 tests passing via `mvn clean test`)**
+- **Active Default Branch:** `main` (PRs #1–#11 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
+- **Current Phase:** **Core Slices 1–4 Complete (`62` JUnit 5 tests passing via `mvn clean test`)**
   - Multi-module Maven layout (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`).
-  - Implemented `com.morningdj.core.{domain,state,port,http,notify,preview,discovery,util}` (pure domain/state machine, core ports, bounded-retry `ResilientHttpClient`, `TelegramNotificationSender`, `ItunesPreviewResolver`/`DeezerPreviewResolver`/`ChainedPreviewResolver`, `LastFmDiscoveryClient`, `MusicBrainzClient`, `AntiAiFilter`, `TrackTextNormalizer`).
-  - Remaining slices: `RecommenderEngine`, official YouTube Data API v3 clients, Provisioned DynamoDB repository, `recommender-lambda` & `alexa-lambda` handlers, and AWS SAM `infra/template.yaml`.
+  - Implemented all `core` business logic across `com.morningdj.core.{domain,state,port,http,notify,preview,discovery,recommender,youtube,util}` (pure domain/state machine, core ports, `ResilientHttpClient`, `TelegramNotificationSender`, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube OAuth/`YouTubeLibraryReader`/`YouTubeHttpFeedbackWriter`, and `TrackTextNormalizer`).
+  - Remaining slices: Provisioned DynamoDB repository (`Slice 5`), `recommender-lambda` & `alexa-lambda` handlers (`Slice 6`), and AWS SAM `infra/template.yaml` (`Slice 7`).
 - **Java Toolchain Decision (Verified):**
   - **Local JDK:** **JDK 27** (`C:\Program Files\Java\jdk-27`, `openjdk version "27"`) is installed alongside JDK 25 (`C:\Program Files\Eclipse Adoptium\jdk-25.0.2.10-hotspot`), JDK 20, and default JDK 11.0.2.
   - **Target Runtime / Bytecode:** Keep **`<maven.compiler.release>21</maven.compiler.release>`** in [pom.xml](pom.xml) so compiled artifacts run natively on **AWS Lambda `java21` (ARM64 + SnapStart)**.
@@ -71,9 +71,8 @@ GitHub CLI (`gh` v2.95.0) is installed and authenticated as `kushagraarora997`. 
 1. **Confirm Pending User Prerequisites (from [docs/TODO.md](docs/TODO.md) & [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)):**
    - Morning wake-up time, mood preference (e.g., upbeat weekdays vs. chill weekends), preview loop count (`2x` vs `3x`), and playlist name (`"Alexa Morning Discography"`).
    - Readiness of external accounts/keys (Google Cloud YouTube OAuth App set to `"In Production"` personal mode, Last.fm API key, Telegram `@BotFather` bot + `chat_id`, AWS Free Tier + `$1` budget alert, Alexa Developer Console Private Skill).
-2. **Continue Incremental Feature Slices (Next Up = Slice 4):**
-   - **Done (`#7`–`#10`):** Slices 1–3 in `core` (domain, state machine, ports, `ResilientHttpClient`, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `TrackTextNormalizer`) — **56 tests passing**.
-   - **Slice 4 (`feat/recommender-and-youtube`):** `RecommenderEngine` wake-up scoring + diversity slate builder, Google OAuth 2.0 refresher, `YouTubeLibraryReader` (`categoryId == "10"` + playlists), and `YouTubeFeedbackWriter` (`videos.rate`, `playlistItems.insert`, `search.list` caching).
-   - **Slice 5 (`feat/dynamodb-repository`):** Single-table Provisioned `DynamoDbTrackRepository` (`SLATE#LATEST`, idempotent `markSaved`, AWS SDK v2 `UrlConnectionHttpClient`).
+2. **Continue Incremental Feature Slices (Next Up = Slice 5):**
+   - **Done (`#7`–`#11`):** Slices 1–4 in `core` (domain, state machine, ports, `ResilientHttpClient`, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, and official YouTube OAuth/`LibraryReader`/`FeedbackWriter`) — **62 tests passing**.
+   - **Slice 5 (`feat/dynamodb-repository`):** Single-table Provisioned `DynamoDbTrackRepository` (`SLATE#LATEST`, idempotent `markSaved`, AWS SDK v2 `UrlConnectionHttpClient`, and SSM Parameter loader).
    - **Slice 6 (`feat/lambda-handlers-and-alexa-skill`):** `recommender-lambda` + `alexa-lambda` ASK SDK v2 handlers & interaction model JSON.
    - **Slice 7 (`feat/infra-sam-template`):** AWS SAM `template.yaml` (`ARM64`, SnapStart `:live`, Provisioned DynamoDB, EventBridge cron, 7-day logs).

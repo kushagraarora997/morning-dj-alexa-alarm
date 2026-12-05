@@ -1,6 +1,6 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Core Slices 1–3 (reviewed & hardened via `mvn clean test` with JDK 27 targeting `--release 21`) pass **56 JUnit 5 tests** across 11 suites (`0` failures, `0` errors, `0` skipped) using deterministic offline fakes (`HttpTransport`, `Clock`, `Sleeper`). Remaining items below map to upcoming recommender/YouTube/DynamoDB/Alexa slices and end-to-end cloud verification.
+Core Slices 1–4 (`core` domain, state machine, ports, HTTP client, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, and official YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter) pass **62 JUnit 5 tests** across 15 suites (`mvn clean test`, `0` failures, `0` errors, `0` skipped) using deterministic offline fakes. Remaining items below map to DynamoDB persistence, Lambda handlers, AWS SAM infra, and live E2E verification.
 
 ---
 
@@ -16,10 +16,11 @@ Core Slices 1–3 (reviewed & hardened via `mvn clean test` with JDK 27 targetin
 - [x] `TrackTextNormalizerTest` (2 tests): video/channel noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`) and karaoke/tribute exclusion
 - [x] `DiscoveryClientsTest` (3 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo` + inline listener preservation on `500`, plus rate-limited MusicBrainz verification with `\`/`"` Lucene sanitization and descriptive `User-Agent`
 
-### 1.1 YouTube Music Filter (`YouTubeLibraryReaderTest`)
-- [ ] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
-- [ ] Keeps music tracks (`categoryId == "10"`) and tracks from explicit YT Music playlists
-- [x] Parses `"Artist - Title"` and `"Title (Official Video)"` cleanly by stripping noise tags (`[Official Audio]`, `(Lyrics)`, `4K`) (`TrackTextNormalizerTest`; full `YouTubeLibraryReaderTest` pending)
+### 1.1 YouTube Music Filter, OAuth & Writer (`YouTubeLibraryReaderTest`, `YouTubeOAuthClientTest`, `YouTubeHttpFeedbackWriterTest`)
+- [x] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
+- [x] Keeps music tracks (`categoryId == "10"`) and tracks from explicit YT Music playlists (plus automatic 401 token invalidation/retry and operational OAuth alert on `invalid_grant`)
+- [x] Parses `"Artist - Title"` and `"Title (Official Video)"` cleanly by stripping noise tags (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`)
+- [x] Reuses cached YouTube video IDs before 100-unit `search.list`, calls `videos.rate`, and auto-creates/inserts into `"Alexa Morning Discography"`
 
 ### 1.2 Anti-AI-Generated Song Filter (`AntiAiFilterTest` — 3 tests)
 - [x] Rejects candidate missing both iTunes and Deezer catalog matches
@@ -31,11 +32,11 @@ Core Slices 1–3 (reviewed & hardened via `mvn clean test` with JDK 27 targetin
 - [x] Falls back to Deezer API when iTunes returns no results or no `previewUrl` (and supports `refreshPreview` by ID)
 - [x] Rejects track cleanly when neither provider has a valid HTTPS preview URL
 
-### 1.4 Recommendation Engine & Slate Diversity (`RecommenderEngineTest`)
-- [ ] Excludes tracks played within the cooldown window (e.g., last 30 days)
-- [ ] Excludes tracks previously marked `SKIPPED` / disliked
-- [ ] Guarantees **Backup #2** belongs to a **different genre/vibe cluster** than **Pick #1**
-- [ ] Always populates Pick #1, Backup #2, and Backup #3 when >= 3 valid candidates exist
+### 1.4 Recommendation Engine & Slate Diversity (`RecommenderEngineTest` — 2 tests)
+- [x] Excludes tracks played within the cooldown window (e.g., last 30 days) anchored to `Clock` IST date
+- [x] Excludes tracks previously marked `SKIPPED` / disliked
+- [x] Guarantees **Backup #2** belongs to a **different genre/vibe cluster** than **Pick #1**
+- [x] Always populates Pick #1, Backup #2, and Backup #3 when >= 3 valid distinct candidates exist (pre-resolving YouTube IDs via cache first and throwing `InsufficientCandidatesException` otherwise)
 
 ### 1.5 Telegram Notification Template (`TelegramNotificationSenderTest` — 4 tests)
 - [x] Escapes special HTML characters (`<`, `>`, `&`, `"`, `'`) in track title/artist/genre/reason so Telegram API never returns `400 Bad Request`
