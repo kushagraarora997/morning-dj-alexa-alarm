@@ -26,8 +26,8 @@ morning-dj/
 
 ## Documentation & Diagrams
 
-- [System Architecture Diagrams](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/architecture-diagrams/README.md)
-- [To-Do Roadmap](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/TODO.md)
-- [Knowledge Base](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/KNOWLEDGE_BASE.md)
-- [Test Plan](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/TESTS.md)
+- [System Architecture Diagrams](docs/architecture-diagrams/README.md)
+- [To-Do Roadmap](docs/TODO.md)
+- [Knowledge Base](docs/KNOWLEDGE_BASE.md)
+- [Test Plan](docs/TESTS.md)
 

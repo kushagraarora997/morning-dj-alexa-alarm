@@ -4,8 +4,8 @@ This folder holds visual architecture diagrams (`.png`) and editable Mermaid dia
 
 ## Generated Diagram Images
 
-1. [01-overall-system-architecture.png](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/architecture-diagrams/01-overall-system-architecture.png) — End-to-end serverless Java 21 architecture (Nightly Recommender Pipeline + Morning Alexa Skill + Free-Tier AWS & Official APIs).
-2. [02-voice-feedback-and-loop-flow.png](file:///C:/Users/kusha/.gemini/antigravity/scratch/morning-dj/docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png) — Morning 30-second 2x–3x preview loop, `"Alexa, next"` different-vibe fallback, and `"Save this song"` YouTube + Telegram flow.
+1. [01-overall-system-architecture.png](01-overall-system-architecture.png) — End-to-end serverless Java 21 architecture (Nightly Recommender Pipeline + Morning Alexa Skill + Free-Tier AWS & Official APIs).
+2. [02-voice-feedback-and-loop-flow.png](02-voice-feedback-and-loop-flow.png) — Morning 30-second 2x–3x preview loop, `"Alexa, next"` different-vibe fallback, and `"Save this song"` YouTube + Telegram flow.
 
 ---
 
