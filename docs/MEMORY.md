@@ -36,6 +36,7 @@ Last Updated: 2026-12-05
 - **Rules Active:** English-only replies; official APIs only (zero ban risk); no AI-generated songs; AWS Always Free Tier guardrails; **auto-update all project files after every conversation**; **standard patterns & edge-case prevention** (explicit `Clock`/timezone, idempotency, state machine, defensive API boundaries); **Git hygiene & branch-per-feature workflow** (audit `git status` + `git diff --cached` before commit/push, sync docs on every commit, never push directly to `master`—always cut a branch and push/PR into `master` for easy rollbacks).
 - **Project Layout & Artifacts:**
   - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`
+  - `docs/PROJECT_SPEC.md` (unified pre-development specification, data contracts, risk register, and readiness gates)
   - `docs/architecture-diagrams/01-overall-system-architecture.png`
   - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png`
   - `docs/architecture-diagrams/README.md` (with editable Mermaid diagrams)

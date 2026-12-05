@@ -55,3 +55,15 @@ Purpose: Record every mistake, failed assumption, or trap encountered during pla
 - **Root Cause:** Subagent capability limitation (`generate_image` outputs `.jpg` only to artifact dir).
 - **Rule / Prevention:** After `image-generator` completes, verify the `.jpg` with `read_file` and convert/save it to `architecture-diagrams/*.png` from the parent agent.
 
+### 8. Leaving Google Cloud OAuth Consent Screen in "Testing" Mode
+- **Context:** Generating long-lived YouTube Data API v3 OAuth 2.0 refresh tokens for nightly `recommender-lambda` and `SaveSongIntent`.
+- **Mistake / Trap:** Google Cloud OAuth apps left in `"Testing"` mode expire issued refresh tokens every 7 days, breaking headless cron runs weekly.
+- **Root Cause:** Google security policy for Testing-status OAuth consent screens.
+- **Rule / Prevention:** Set the personal OAuth app to `"In Production"` (unverified personal use) or handle refresh failures with an immediate Telegram alert so tokens do not silently expire.
+
+### 9. Returning `outputSpeech` on Alexa `PlaybackNearlyFinished` or Exceeding Alexa's 8-Second Timeout
+- **Context:** Designing `alexa-lambda` handlers for 2x–3x looping and `SaveSongIntent`.
+- **Mistake / Trap:** Including `outputSpeech` or cards in a `PlaybackNearlyFinishedRequest` response causes Alexa to reject the directive; running cold YouTube `search.list` + `videos.rate` + `playlistItems.insert` + Telegram calls sequentially on `SaveSongIntent` risks exceeding Alexa's ~8s timeout.
+- **Root Cause:** Strict ASK `AudioPlayer` protocol rules and synchronous voice response SLA.
+- **Rule / Prevention:** Return directive-only (`AudioPlayer.Play` `ENQUEUE`) responses for `PlaybackNearlyFinishedHandler`, pre-resolve `youtubeVideoId` for the 3 daily picks in nightly `recommender-lambda`, keep Java dependencies lean (no Spring Boot), and keep Telegram failures non-fatal to the Alexa spoken confirmation.
+
