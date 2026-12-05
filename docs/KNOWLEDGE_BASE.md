@@ -24,13 +24,14 @@ Verified technical reference for APIs, constraints, architecture, and templates 
 
 - **Candidate Discovery:**
   - **Last.fm API** (`track.getSimilar`, `artist.getSimilar`, `artist.getTopTracks`, `track.getInfo`) — free API key, great for similarity graph + real listener/scrobble counts.
+  - **ListenBrainz API** (`api.listenbrainz.org` + `labs.api.listenbrainz.org`: session-based `similar-artists`, `lb-radio`, `explore/fresh-releases`) — 100% free open data, **no API key needed** (requires polite `User-Agent` header + MBIDs).
   - **MusicBrainz API** (free, no key needed, requires polite `User-Agent` and <= 1 req/sec rate limit) — strong discography/label verification.
 - **Anti-AI-Generated Song Filter:**
   - Require verified match on **iTunes Search API** (`https://itunes.apple.com/search?term=...&media=music&entity=song`) AND positive human artist/scrobble/release signals on Last.fm/MusicBrainz.
   - Reject tracks missing `previewUrl`, tracks matching known AI-slop keywords, or ultra-new zero-scrobble generic channels.
 - **Audio Playback Source:**
-  - `iTunes Search API` returns a direct HTTPS `.m4a` `previewUrl` (~30 seconds, no auth, free).
-  - **Fallback:** `Deezer Public API` (`https://api.deezer.com/search?q=...`) returns a direct HTTPS `.mp3` 30-second `preview` URL.
+  - `iTunes Search API` returns a direct HTTPS `.m4a` `previewUrl` (~30 seconds, no auth, free; supports fresh lookup via `https://itunes.apple.com/lookup?id=TRACK_ID`).
+  - **Fallback:** `Deezer Public API` (`https://api.deezer.com/search?q=...`) returns a direct HTTPS `.mp3` 30-second `preview` URL (**Note:** Deezer `dzcdn.net` preview URLs embed short-lived `hdnea` / `exp=` tokens that expire in 15 min to a few hours—store `deezerTrackId` and refresh via `https://api.deezer.com/track/{id}` on-demand at playback!).
 
 ---
 
@@ -51,8 +52,8 @@ Verified technical reference for APIs, constraints, architecture, and templates 
 
 ## 4. AWS Always Free Tier Configuration
 
-- **Region:** Pick one region (e.g., `ap-south-1` Mumbai or `us-east-1` N. Virginia; note that Alexa skills work seamlessly with `us-east-1` or `eu-west-1` / `us-west-2`—for India/global Echo endpoints, verify regional Alexa Lambda endpoint mapping in Alexa Developer Console!).
-- **AWS Lambda (Java 21):** 1M requests/month + 400,000 GB-sec/month permanently free. Keep memory tuned (e.g., 512 MB) and consider AWS Lambda SnapStart or lean dependencies (no heavy Spring Boot—use plain ASK SDK + `java.net.http.HttpClient` + lightweight Jackson/AWS SDK v2 URLConnectionClient) for fast cold starts!
+- **Region:** `ap-south-1` (Mumbai) is supported for custom Alexa Skills (`en-IN` / global) and keeps Lambda, DynamoDB, EventBridge, and SSM in one low-latency region (note: Alexa-*Hosted* skills managed by Amazon default to `eu-west-1` for `EU`/`IN`, whereas our own AWS account Custom Lambda can use `ap-south-1`).
+- **AWS Lambda (Java 21 + ARM64 + SnapStart):** 1M requests/month + 400,000 GB-sec/month permanently free; **SnapStart has $0 extra surcharge** on managed Java 21 runtime and supports `arm64` (~20% compute discount). Must point Alexa Skill ARN to a **published version/alias** (e.g., SAM `AutoPublishAlias: live`), not `$LATEST`, and avoid freezing request state or expiring OAuth tokens in static `Init` fields. Keep dependencies lean (no Spring Boot—plain ASK SDK + `java.net.http.HttpClient` + Jackson + AWS SDK v2 `UrlConnectionHttpClient`).
 - **Amazon EventBridge Scheduler:** 14M invocations/month permanently free.
 - **Amazon DynamoDB:** Always Free **only in Provisioned Capacity mode** (up to 25 RCU / 25 WCU + 25 GB). Use e.g. `2 RCU / 2 WCU` per table (or single-table design with `5 RCU / 5 WCU`).
 - **AWS SSM Parameter Store (Standard Parameters):** Free for storing OAuth tokens, Last.fm key, and Telegram Bot Token.

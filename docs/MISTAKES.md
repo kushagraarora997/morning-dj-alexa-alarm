@@ -67,3 +67,15 @@ Purpose: Record every mistake, failed assumption, or trap encountered during pla
 - **Root Cause:** Strict ASK `AudioPlayer` protocol rules and synchronous voice response SLA.
 - **Rule / Prevention:** Return directive-only (`AudioPlayer.Play` `ENQUEUE`) responses for `PlaybackNearlyFinishedHandler`, pre-resolve `youtubeVideoId` for the 3 daily picks in nightly `recommender-lambda`, keep Java dependencies lean (no Spring Boot), and keep Telegram failures non-fatal to the Alexa spoken confirmation.
 
+### 10. Caching Deezer `preview` URLs From 2:00 AM for 7:00 AM Playback
+- **Context:** Resolving fallback preview audio URLs during the nightly recommender job.
+- **Mistake / Trap:** Deezer `dzcdn.net` preview URLs include short-lived signed `hdnea` + `exp=...` tokens that expire in 15 minutes to a few hours, causing `403 Forbidden` by morning wake-up time.
+- **Root Cause:** CDN token-based anti-hotlinking expiration on Deezer preview streams.
+- **Rule / Prevention:** Store `(previewProvider, providerTrackId)` in DynamoDB, prefer primary iTunes `.m4a` URLs, and refresh fresh preview URLs dynamically (`https://api.deezer.com/track/{id}` / `https://itunes.apple.com/lookup?id={id}`) at wake-up time when needed.
+
+### 11. Enabling SnapStart While Pointing Alexa Skill to `$LATEST`
+- **Context:** Configuring AWS Lambda SnapStart for fast Java 21 Alexa cold starts.
+- **Mistake / Trap:** SnapStart does not apply to `$LATEST`; invoking `$LATEST` still incurs full JVM cold starts.
+- **Root Cause:** Lambda SnapStart snapshots are only created for published Lambda versions / aliases.
+- **Rule / Prevention:** Configure SAM `AutoPublishAlias: live` (with `SnapStart: ApplyOn: PublishedVersions`) and point the Alexa Skill endpoint ARN to the `:live` alias.
+

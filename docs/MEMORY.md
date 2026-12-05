@@ -37,6 +37,7 @@ Last Updated: 2026-12-05
 - **Project Layout & Artifacts:**
   - `pom.xml` (`core`, `recommender-lambda`, `alexa-lambda`), `infra/`, `.gitignore`, `README.md`
   - `docs/PROJECT_SPEC.md` (unified pre-development specification, data contracts, risk register, and readiness gates)
+  - `docs/ARCHITECTURE_OPTIONS.md` (design patterns blueprint, tech stack comparison, SnapStart/ARM64/single-table DynamoDB/ListenBrainz research, and zero-cost optional enhancements)
   - `docs/architecture-diagrams/01-overall-system-architecture.png`
   - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png`
   - `docs/architecture-diagrams/README.md` (with editable Mermaid diagrams)
