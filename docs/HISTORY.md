@@ -65,12 +65,18 @@ Before writing code or making architectural decisions in a new session, read in 
   3. All steps and decisions be recorded chronologically in `docs/HISTORY.md` so any future session/agent can immediately understand the project's full history and troubleshoot issues if Gemini is closed.
 
 ### 2026-12-05 — PR #5: JDK 27 Verification (Java 21 Target) & AI Agent Handoff README
-- **Branch:** `docs/agent-handoff-readme` (in progress).
+- **Branch:** `docs/agent-handoff-readme` (`4a6ed07`) -> **PR #5** merged into `main` (`bc0752a`, `2026-12-05T10:41:24Z`).
 - **Why:** User installed **JDK 27**, confirmed **Java 21** as the feature development/runtime target, and requested a dedicated AI Agent handoff README before restarting VS Code.
 - **Decisions & Verification:**
   - Verified `C:\Program Files\Java\jdk-27` (`openjdk version "27"`) compiles/runs `mvn clean test` cleanly across all 4 Maven modules targeting `--release 21` (kept at 21 because AWS Lambda's managed Java LTS runtime + SnapStart supports `java21`).
   - Documented that system `JAVA_HOME` is currently unset (bare `mvn` picks `JDK 11.0.2`), so future sessions should set `JAVA_HOME=C:\Program Files\Java\jdk-27`.
   - Created root [AGENT_README.md](../AGENT_README.md) and synced `README.md`, `docs/MEMORY.md`, `docs/TODO.md`, `docs/PROJECT_SPEC.md`, and `docs/HISTORY.md`.
+
+### 2026-12-05 — PR #6: Architecture Diagrams Sync (Mermaid + PNGs)
+- **Branch:** `docs/update-architecture-diagrams` (in progress).
+- **Why:** Sync visual and Mermaid diagrams with the latest architecture decisions from [PROJECT_SPEC.md](PROJECT_SPEC.md) and [ARCHITECTURE_OPTIONS.md](ARCHITECTURE_OPTIONS.md).
+- **What Changed:**
+  - Updated [docs/architecture-diagrams/README.md](architecture-diagrams/README.md), [01-overall-system-architecture.png](architecture-diagrams/01-overall-system-architecture.png), and [02-voice-feedback-and-loop-flow.png](architecture-diagrams/02-voice-feedback-and-loop-flow.png) to include **ARM64 + SnapStart (`:live`)**, **ListenBrainz**, **Single-Table DynamoDB (`SLATE#LATEST`)**, **pre-resolved YT video IDs**, **on-demand preview URL refresh (`iTunes lookup` / `Deezer track/{id}`)**, **Telegram Failure / OAuth Expiry Alert**, **directive-only `PlaybackNearlyFinished`**, **3-slot skip state machine**, **`PlaybackFailed` -> Backup #3**, and **idempotent `SaveSongIntent`**.
 
 ---
 

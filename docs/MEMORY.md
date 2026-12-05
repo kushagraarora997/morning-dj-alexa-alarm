@@ -40,8 +40,8 @@ Last Updated: 2026-12-05
   - `docs/HISTORY.md` (append-only chronological log of all decisions, commits, PRs, and cold-start agent onboarding)
   - `docs/PROJECT_SPEC.md` (unified pre-development specification, data contracts, risk register, and readiness gates)
   - `docs/ARCHITECTURE_OPTIONS.md` (design patterns blueprint, tech stack comparison, SnapStart/ARM64/single-table DynamoDB/ListenBrainz research, and zero-cost optional enhancements)
-  - `docs/architecture-diagrams/01-overall-system-architecture.png`
-  - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png`
+  - `docs/architecture-diagrams/01-overall-system-architecture.png` (updated with ARM64/SnapStart `:live`, ListenBrainz, Single-Table DynamoDB + `SLATE#LATEST`, on-demand preview refresh, and Telegram Failure/OAuth alert)
+  - `docs/architecture-diagrams/02-voice-feedback-and-loop-flow.png` (updated with `SLATE#LATEST` fallback, directive-only `PlaybackNearlyFinished`, 3-slot state machine, `PlaybackFailed`, and idempotent `SaveSongIntent`)
   - `docs/architecture-diagrams/README.md` (with editable Mermaid diagrams)
 - **Pending User Confirmations Before Coding:**
   - Confirm AWS Free Tier account readiness (requires card on file for verification; set \$1 billing alarm).
