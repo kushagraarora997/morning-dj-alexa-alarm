@@ -13,5 +13,13 @@
     <artifactId>core</artifactId>
     <name>Morning DJ Core</name>
     <description>Shared domain models, recommendation engine, API clients, DynamoDB repository, and notification interfaces</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>
 

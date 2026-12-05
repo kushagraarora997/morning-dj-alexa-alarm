@@ -73,10 +73,21 @@ Before writing code or making architectural decisions in a new session, read in 
   - Created root [AGENT_README.md](../AGENT_README.md) and synced `README.md`, `docs/MEMORY.md`, `docs/TODO.md`, `docs/PROJECT_SPEC.md`, and `docs/HISTORY.md`.
 
 ### 2026-12-05 — PR #6: Architecture Diagrams Sync (Mermaid + PNGs)
-- **Branch:** `docs/update-architecture-diagrams` (in progress).
+- **Branch:** `docs/update-architecture-diagrams` -> merged into `main` (`1c74649`).
 - **Why:** Sync visual and Mermaid diagrams with the latest architecture decisions from [PROJECT_SPEC.md](PROJECT_SPEC.md) and [ARCHITECTURE_OPTIONS.md](ARCHITECTURE_OPTIONS.md).
 - **What Changed:**
   - Updated [docs/architecture-diagrams/README.md](architecture-diagrams/README.md), [01-overall-system-architecture.png](architecture-diagrams/01-overall-system-architecture.png), and [02-voice-feedback-and-loop-flow.png](architecture-diagrams/02-voice-feedback-and-loop-flow.png) to include **ARM64 + SnapStart (`:live`)**, **ListenBrainz**, **Single-Table DynamoDB (`SLATE#LATEST`)**, **pre-resolved YT video IDs**, **on-demand preview URL refresh (`iTunes lookup` / `Deezer track/{id}`)**, **Telegram Failure / OAuth Expiry Alert**, **directive-only `PlaybackNearlyFinished`**, **3-slot skip state machine**, **`PlaybackFailed` -> Backup #3**, and **idempotent `SaveSongIntent`**.
+
+### 2026-12-05 — PR #7: Core Domain Models, Date Resolver, State Machine & Escapers (Slice 1)
+- **Branch / Type:** `feat/core-domain-state-machine` (`feat`) -> targeting `main`.
+- **Why / Context:** Implement Phase 1 Slice 1 inside `core` with zero external runtime dependencies, encoding project invariants (`Clock` IST keying, genre diversity between Pick #1 and Backup #2, HTTPS previews, 2x–3x looping, 3-slot skip/failure state machine, idempotent save preparation, and SSML/HTML escaping) structurally in Java 21.
+- **Key Decisions & Changes:**
+  - Enabled `org.junit.jupiter:junit-jupiter` test dependency in [core/pom.xml](../core/pom.xml) (managed by parent `junit-bom:5.11.4`).
+  - Added immutable domain types under `core/src/main/java/com/morningdj/core/domain/`: `TrackSlot`, `PreviewProvider`, `PreviewReference`, `TrackCandidate`, `FeedbackAction`, `MorningMood`, `SlotState`, `DailySlate`, `PlaybackToken`, and `SlateDateResolver`.
+  - Added explicit state machine under `core/src/main/java/com/morningdj/core/state/`: sealed `PlaybackDecision` (`PlayTrack`, `EnqueueLoop`, `KeepPlaying`, `StopPlayback`), `SlateTransition`, and `SlotTransitionStateMachine`.
+  - Added shared markup character escaper `TextEscapers` (`escapeSsml`, `escapeHtml`) under `core/src/main/java/com/morningdj/core/util/`.
+  - Added 33 offline JUnit 5 unit tests (`DailySlateTest`, `PlaybackTokenTest`, `SlateDateResolverTest`, `SlotTransitionStateMachineTest`, `TextEscapersTest`).
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`33` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 

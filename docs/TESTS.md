@@ -1,10 +1,17 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-No production Java code is written yet (planning phase). Once Phase 1 begins, every item below maps to automated JUnit 5 tests (`mvn test`) or end-to-end cloud/Echo verification checks.
+Phase 1 Slice 1 (`core` domain, date/mood resolver, state machine, token parser, and SSML/HTML escapers) is active and verified via `mvn clean test` (33 JUnit 5 tests passing). Remaining items below map to upcoming slices and end-to-end cloud/Echo verification checks.
 
 ---
 
 ## 1. Unit Tests (`core` module — JUnit 5 + Mockito)
+
+### 1.0 Core Domain, State Machine & Escapers (Slice 1 — JUnit 5)
+- [x] `DailySlateTest` (4 tests): rejects matching `genreCluster` between Pick #1 and Backup #2, rejects non-HTTPS preview URLs, preserves `SAVED` feedback when later marked skipped, enforces unmodifiable slot map
+- [x] `PlaybackTokenTest` (13 tests): encodes/round-trips `yyyy-MM-dd|SLOT|loopCount`, enforces `loopCount >= 1`, safely recovers null/blank/malformed tokens via `parseOrDefault` without throwing
+- [x] `SlateDateResolverTest` (8 tests): resolves `2026-12-04T20:30:00Z` to `2026-12-05` (`02:00 IST`, `WEEKEND_CHILL`) and verifies weekday/weekend mood mapping across all 7 days
+- [x] `SlotTransitionStateMachineTest` (6 tests): launch + missing-slate handling, 3x preview loop cap (never loop 4), malformed/null token recovery, `PRIMARY -> BACKUP_2 -> BACKUP_3 -> stop` exhaustion, `PlaybackFailed -> BACKUP_3` recovery, and idempotent save (`alreadySaved` guard)
+- [x] `TextEscapersTest` (2 tests): escapes `&`, `<`, `>`, `"`, `'` safely for Alexa SSML (`&apos;`) and Telegram HTML (`&#39;`), plus null/empty input handling
 
 ### 1.1 YouTube Music Filter (`YouTubeLibraryReaderTest`)
 - [ ] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
