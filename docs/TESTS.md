@@ -1,6 +1,6 @@
 # Test Plan & Verification Matrix — Morning DJ
 
-Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter, single-table `DynamoDbTrackRepository`, and `AwsRuntimeConfigLoader` via SSM) pass **68 JUnit 5 tests** across 17 suites (`mvn clean test`, `0` failures, `0` errors, `0` skipped). Remaining items map to Lambda handlers, AWS SAM infra, and live E2E verification.
+Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram notifier, iTunes/Deezer preview chain, Last.fm/MusicBrainz discovery, `AntiAiFilter`, `RecommenderEngine`, official YouTube Data API v3 OAuth/LibraryReader/FeedbackWriter, single-table `DynamoDbTrackRepository`, `AwsRuntimeConfigLoader`, and `LogDiagnostics`/typed exceptions) pass **72 JUnit 5 tests** across 18 suites (`mvn clean test`, `0` failures, `0` errors, `0` skipped). Remaining items map to Lambda handlers, AWS SAM infra, and live E2E verification.
 
 ---
 
@@ -14,15 +14,16 @@ Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram no
 - [x] `TextEscapersTest` (2 tests): escapes `&`, `<`, `>`, `"`, `'` safely for Alexa SSML (`&apos;`) and Telegram HTML (`&#39;`), plus null/empty input handling
 - [x] `ResilientHttpClientTest` (5 tests): `429` + capped `Retry-After`, exponential backoff on `IOException`, no retry on terminal `4xx`, `InterruptedException` flag restoration, and null/blank header sanitization in `HttpRequestData`
 - [x] `TrackTextNormalizerTest` (2 tests): video/channel noise stripping (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`) and karaoke/tribute exclusion
+- [x] `LogDiagnosticsTest` (2 tests): strips query API keys (`?api_key=`), redacts Telegram `/bot<token>/` path segments, collapses multiline log payloads, and describes null-message exceptions safely
 - [x] `DiscoveryClientsTest` (3 tests): Last.fm `track.getSimilar` + `artist.getTopTracks` fallback + `track.getInfo` + inline listener preservation on `500`, plus rate-limited MusicBrainz verification with `\`/`"` Lucene sanitization and descriptive `User-Agent`
-- [x] `DynamoDbTrackRepositoryTest` (3 tests): atomic idempotent `saveIfAbsent`, `SLATE#LATEST` newer-date preservation on historical updates, paginated cooldown/skipped exclusions, persistent `youtubeVideoId` cache, and corrupt-item fallback
+- [x] `DynamoDbTrackRepositoryTest` (4 tests): atomic idempotent `saveIfAbsent`, `SLATE#LATEST` newer-date preservation on historical updates, paginated cooldown/skipped exclusions, persistent `youtubeVideoId` cache, corrupt-item fallback, and `DynamoDbRepositoryException` context wrapping
 - [x] `AwsRuntimeConfigLoaderTest` (3 tests): Env Var -> SSM fallback precedence, custom SSM prefix, default table/playlist resolution, and missing-key guard
 
 ### 1.1 YouTube Music Filter, OAuth & Writer (`YouTubeLibraryReaderTest`, `YouTubeOAuthClientTest`, `YouTubeHttpFeedbackWriterTest`)
 - [x] Filters out non-music liked videos (`categoryId != "10"`, e.g., tech tutorials, vlogs)
 - [x] Keeps music tracks (`categoryId == "10"`) and tracks from explicit YT Music playlists (plus automatic 401 token invalidation/retry and operational OAuth alert on `invalid_grant`)
 - [x] Parses `"Artist - Title"` and `"Title (Official Video)"` cleanly by stripping noise tags (`[Official Audio]`, `(Lyrics)`, `4K`, `- Topic`)
-- [x] Reuses cached YouTube video IDs before 100-unit `search.list`, calls `videos.rate`, and auto-creates/inserts into `"Alexa Morning Discography"`
+- [x] Reuses cached YouTube video IDs before 100-unit `search.list`, calls `videos.rate`, and auto-creates/inserts into `"Alexa Morning Discography"` (plus structured `YouTubeApiException` surfacing HTTP status, endpoint path, and Google `reason` like `quotaExceeded`)
 
 ### 1.2 Anti-AI-Generated Song Filter (`AntiAiFilterTest` — 3 tests)
 - [x] Rejects candidate missing both iTunes and Deezer catalog matches

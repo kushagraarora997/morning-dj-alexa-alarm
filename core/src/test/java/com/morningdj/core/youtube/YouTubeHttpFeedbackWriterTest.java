@@ -12,6 +12,7 @@ import com.morningdj.core.http.RetryPolicy;
 import com.morningdj.core.port.TrackHistoryRepository;
 import org.junit.jupiter.api.Test;
 
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +26,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class YouTubeHttpFeedbackWriterTest {
 
@@ -123,6 +127,45 @@ class YouTubeHttpFeedbackWriterTest {
         JsonNode inserted = MAPPER.readTree(playlistInsertBody.get());
         assertEquals("PL-NEW-DISC", inserted.path("snippet").path("playlistId").asText());
         assertEquals("yt-searched-99", inserted.path("snippet").path("resourceId").path("videoId").asText());
+    }
+
+    @Test
+    void surfacesStructuredYouTubeApiReasonAndEndpointOnNon2xxErrors() {
+        ResilientHttpClient http = new ResilientHttpClient(req -> {
+            if (req.uri().toString().contains("oauth2.googleapis.com/token")) {
+                return new HttpResponseData(200, Map.of(), "{\"access_token\":\"tok\",\"expires_in\":3600}");
+            }
+            return new HttpResponseData(403, Map.of(), """
+                    {
+                      "error": {
+                        "code": 403,
+                        "message": "The request cannot be completed because you have exceeded your quota.",
+                        "errors": [{"reason": "quotaExceeded"}]
+                      }
+                    }
+                    """);
+        }, noSleepPolicy());
+
+        YouTubeOAuthClient oauth = new YouTubeOAuthClient(
+                CONFIG,
+                http,
+                MAPPER,
+                Clock.fixed(Instant.parse("2026-12-05T02:00:00Z"), ZoneOffset.UTC),
+                Optional.empty()
+        );
+        YouTubeHttpFeedbackWriter writer = new YouTubeHttpFeedbackWriter(
+                CONFIG,
+                oauth,
+                http,
+                MAPPER,
+                Optional.empty()
+        );
+
+        UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> writer.likeVideo("vid-123"));
+        YouTubeApiException apiEx = assertInstanceOf(YouTubeApiException.class, thrown.getCause());
+        assertEquals(403, apiEx.statusCode());
+        assertEquals("quotaExceeded", apiEx.apiReason());
+        assertTrue(apiEx.endpointPath().contains("/videos/rate"));
     }
 
     private static RetryPolicy noSleepPolicy() {

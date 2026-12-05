@@ -1,14 +1,19 @@
 package com.morningdj.core.http;
 
+import com.morningdj.core.util.LogDiagnostics;
+
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Objects;
 
 /**
  * Shared HTTP client enforcing bounded retries on transient {@code 429} / {@code 5xx} responses
- * and {@link IOException}s while immediately surfacing terminal {@code 4xx} errors.
+ * and {@link IOException}s while immediately surfacing terminal {@code 4xx} errors and logging
+ * secret-redacted diagnostic context.
  */
 public final class ResilientHttpClient {
+
+    private static final System.Logger LOGGER = System.getLogger(ResilientHttpClient.class.getName());
 
     private final HttpTransport transport;
     private final RetryPolicy retryPolicy;
@@ -34,27 +39,47 @@ public final class ResilientHttpClient {
     public HttpResponseData execute(HttpRequestData request) throws IOException {
         Objects.requireNonNull(request, "request must not be null");
 
+        String safeUri = LogDiagnostics.sanitizeUri(request.uri());
         IOException lastIoError = null;
         for (int attempt = 1; attempt <= retryPolicy.maxAttempts(); attempt++) {
             boolean hasRemainingAttempts = attempt < retryPolicy.maxAttempts();
             try {
                 HttpResponseData response = transport.send(request);
                 if (!isRetryableStatus(response.statusCode()) || !hasRemainingAttempts) {
+                    if (isRetryableStatus(response.statusCode())) {
+                        LOGGER.log(System.Logger.Level.WARNING,
+                                "[MDJ-HTTP-EXHAUSTED] {0} {1} returned retryable status={2} on final attempt={3}/{4}",
+                                request.method(), safeUri, response.statusCode(), attempt, retryPolicy.maxAttempts());
+                    }
                     return response;
                 }
-                sleepQuietly(computeDelay(response, attempt));
+                Duration delay = computeDelay(response, attempt);
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-HTTP-RETRY] {0} {1} status={2} attempt={3}/{4} retryInMs={5}",
+                        request.method(), safeUri, response.statusCode(), attempt, retryPolicy.maxAttempts(), delay.toMillis());
+                sleepQuietly(delay);
             } catch (IOException ex) {
                 lastIoError = ex;
                 if (!hasRemainingAttempts) {
+                    LOGGER.log(System.Logger.Level.ERROR,
+                            "[MDJ-HTTP-IO-FAILED] {0} {1} exhausted attempt={2}/{3} err={4}",
+                            request.method(), safeUri, attempt, retryPolicy.maxAttempts(), LogDiagnostics.describeException(ex));
                     throw ex;
                 }
-                sleepQuietly(retryPolicy.backoffForAttempt(attempt));
+                Duration delay = retryPolicy.backoffForAttempt(attempt);
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-HTTP-IO-RETRY] {0} {1} attempt={2}/{3} retryInMs={4} err={5}",
+                        request.method(), safeUri, attempt, retryPolicy.maxAttempts(), delay.toMillis(), LogDiagnostics.describeException(ex));
+                sleepQuietly(delay);
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new IOException("HTTP request interrupted", ex);
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-HTTP-INTERRUPTED] {0} {1} attempt={2}",
+                        request.method(), safeUri, attempt);
+                throw new IOException("HTTP request interrupted [" + request.method() + " " + safeUri + "]", ex);
             }
         }
-        throw lastIoError != null ? lastIoError : new IOException("HTTP request exhausted retry attempts");
+        throw lastIoError != null ? lastIoError : new IOException("HTTP request exhausted retry attempts [" + safeUri + "]");
     }
 
     private Duration computeDelay(HttpResponseData response, int attempt) {

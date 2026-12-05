@@ -6,6 +6,7 @@ import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
 import com.morningdj.core.port.NotificationSender;
+import com.morningdj.core.util.LogDiagnostics;
 import com.morningdj.core.util.TextEscapers;
 
 import java.net.URLEncoder;
@@ -124,15 +125,17 @@ public final class TelegramNotificationSender implements NotificationSender {
                 return NotificationResult.ok(response.statusCode());
             }
             LOGGER.log(System.Logger.Level.WARNING,
-                    "Telegram sendMessage returned non-2xx status={0} body={1}",
+                    "[MDJ-TG-API] endpoint={0} status={1} body={2}",
+                    LogDiagnostics.sanitizeUri(config.sendMessageUri()),
                     response.statusCode(),
-                    truncateForLog(response.body()));
+                    LogDiagnostics.truncate(response.body()));
             return NotificationResult.failure(response.statusCode(), "Telegram API returned HTTP " + response.statusCode());
         } catch (Exception ex) {
             LOGGER.log(System.Logger.Level.WARNING,
-                    "Telegram sendMessage failed gracefully without blocking caller: {0}",
-                    ex.getMessage());
-            return NotificationResult.failure(0, ex.getClass().getSimpleName() + ": " + ex.getMessage());
+                    "[MDJ-TG-IO] endpoint={0} err={1}",
+                    LogDiagnostics.sanitizeUri(config.sendMessageUri()),
+                    LogDiagnostics.describeException(ex));
+            return NotificationResult.failure(0, LogDiagnostics.describeException(ex));
         }
     }
 
@@ -143,12 +146,5 @@ public final class TelegramNotificationSender implements NotificationSender {
         }
         String query = URLEncoder.encode(track.artist() + " " + track.title(), StandardCharsets.UTF_8);
         return "https://music.youtube.com/search?q=" + query;
-    }
-
-    private static String truncateForLog(String raw) {
-        if (raw == null || raw.isEmpty()) {
-            return "";
-        }
-        return raw.length() <= 200 ? raw : raw.substring(0, 200) + "...";
     }
 }

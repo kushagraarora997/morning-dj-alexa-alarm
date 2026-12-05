@@ -8,8 +8,10 @@ import com.morningdj.core.domain.PreviewReference;
 import com.morningdj.core.domain.TrackCandidate;
 import com.morningdj.core.domain.TrackSlot;
 import org.junit.jupiter.api.Test;
+import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
@@ -32,6 +34,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DynamoDbTrackRepositoryTest {
@@ -136,6 +139,47 @@ class DynamoDbTrackRepositoryTest {
 
         DynamoDbTrackRepository repo = new DynamoDbTrackRepository(fakeClient, null, MAPPER, CLOCK);
         assertTrue(repo.findLatestSlate().isEmpty());
+    }
+
+    @Test
+    void wrapsDynamoDbSdkExceptionsWithOperationTableAndPartitionKeyContext() {
+        DynamoTableClient failingClient = new DynamoTableClient() {
+            @Override
+            public GetItemResponse getItem(GetItemRequest request) {
+                throw DynamoDbException.builder()
+                        .statusCode(400)
+                        .awsErrorDetails(AwsErrorDetails.builder()
+                                .errorCode("ResourceNotFoundException")
+                                .errorMessage("Requested resource not found")
+                                .build())
+                        .message("Requested resource not found")
+                        .build();
+            }
+
+            @Override
+            public PutItemResponse putItem(PutItemRequest request) {
+                return PutItemResponse.builder().build();
+            }
+
+            @Override
+            public QueryResponse query(QueryRequest request) {
+                return QueryResponse.builder().build();
+            }
+
+            @Override
+            public UpdateItemResponse updateItem(UpdateItemRequest request) {
+                return UpdateItemResponse.builder().build();
+            }
+        };
+
+        DynamoDbTrackRepository repo = new DynamoDbTrackRepository(failingClient, "MorningDjTest", MAPPER, CLOCK);
+        LocalDate date = LocalDate.of(2026, 12, 5);
+        DynamoDbRepositoryException ex = assertThrows(DynamoDbRepositoryException.class, () -> repo.findByDate(date));
+
+        assertEquals("getSlate", ex.operation());
+        assertEquals("MorningDjTest", ex.tableName());
+        assertEquals("SLATE#2026-12-05", ex.partitionKey());
+        assertTrue(ex.getMessage().contains("SLATE#2026-12-05"));
     }
 
     private static DailySlate sampleSlate(LocalDate date, String primaryTitle, String videoId) {

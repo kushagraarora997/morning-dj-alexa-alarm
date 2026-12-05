@@ -8,6 +8,7 @@ import com.morningdj.core.state.PlaybackDecision.KeepPlaying;
 import com.morningdj.core.state.PlaybackDecision.PlayTrack;
 import com.morningdj.core.state.PlaybackDecision.StopPlayback;
 import com.morningdj.core.state.PlaybackDecision.StopReason;
+import com.morningdj.core.util.LogDiagnostics;
 
 import java.util.Optional;
 
@@ -21,6 +22,8 @@ public final class SlotTransitionStateMachine {
      * Default loop cap for a 30-second official preview (~90 seconds total wake-up playback).
      */
     public static final int DEFAULT_MAX_LOOPS = 3;
+
+    private static final System.Logger LOGGER = System.getLogger(SlotTransitionStateMachine.class.getName());
 
     private final int maxLoops;
 
@@ -81,8 +84,15 @@ public final class SlotTransitionStateMachine {
         if (parsed.isPresent()) {
             PlaybackToken token = parsed.get();
             if (!token.date().equals(slate.date()) || token.slot() != slate.activeSlot()) {
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-TOKEN-STALE] Ignoring out-of-order token={0} activeDate={1} activeSlot={2}",
+                        token.encode(), slate.date(), slate.activeSlot());
                 return SlateTransition.of(slate, new KeepPlaying(slate.activeTrack()));
             }
+        } else if (rawToken != null && !rawToken.isBlank()) {
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-TOKEN-MALFORMED] Recovering invalid AudioPlayer token={0} to {1}|{2}|1",
+                    LogDiagnostics.truncate(rawToken, 80), slate.date(), slate.activeSlot());
         }
 
         PlaybackToken currentToken = parsed.orElseGet(() -> PlaybackToken.initial(

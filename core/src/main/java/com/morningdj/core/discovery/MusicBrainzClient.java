@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
+import com.morningdj.core.util.LogDiagnostics;
 import com.morningdj.core.util.TrackTextNormalizer;
 
 import java.net.URI;
@@ -72,7 +73,14 @@ public final class MusicBrainzClient implements ReleaseVerifier {
                     ),
                     TIMEOUT
             ));
-            if (!response.is2xx() || response.body().isBlank()) {
+            if (!response.is2xx()) {
+                LOGGER.log(System.Logger.Level.WARNING,
+                        "[MDJ-MB-HTTP] status={0} artist={1} title={2} body={3}",
+                        response.statusCode(), LogDiagnostics.truncate(artist, 60), LogDiagnostics.truncate(title, 60),
+                        LogDiagnostics.truncate(response.body()));
+                return false;
+            }
+            if (response.body().isBlank()) {
                 return false;
             }
             JsonNode recordings = objectMapper.readTree(response.body()).path("recordings");
@@ -89,10 +97,14 @@ public final class MusicBrainzClient implements ReleaseVerifier {
             return false;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            LOGGER.log(System.Logger.Level.WARNING, "MusicBrainz verification interrupted");
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-MB-INTERRUPTED] artist={0} title={1}",
+                    LogDiagnostics.truncate(artist, 60), LogDiagnostics.truncate(title, 60));
             return false;
         } catch (Exception ex) {
-            LOGGER.log(System.Logger.Level.WARNING, "MusicBrainz lookup failed gracefully: {0}", ex.getMessage());
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-MB-IO] artist={0} title={1} err={2}",
+                    LogDiagnostics.truncate(artist, 60), LogDiagnostics.truncate(title, 60), LogDiagnostics.describeException(ex));
             return false;
         }
     }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.morningdj.core.http.HttpRequestData;
 import com.morningdj.core.http.HttpResponseData;
 import com.morningdj.core.http.ResilientHttpClient;
+import com.morningdj.core.util.LogDiagnostics;
 
 import java.io.IOException;
 import java.net.URI;
@@ -19,6 +20,7 @@ import java.util.Objects;
  */
 final class YouTubeApiSupport {
 
+    private static final System.Logger LOGGER = System.getLogger(YouTubeApiSupport.class.getName());
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
 
     private final YouTubeOAuthClient oAuthClient;
@@ -69,16 +71,50 @@ final class YouTubeApiSupport {
             java.util.function.Function<String, HttpRequestData> requestFactory
     ) throws IOException {
         String token = oAuthClient.getAccessToken();
-        HttpResponseData response = httpClient.execute(requestFactory.apply(token));
+        HttpRequestData request = requestFactory.apply(token);
+        String safeEndpoint = LogDiagnostics.sanitizeUri(request.uri());
+
+        HttpResponseData response = httpClient.execute(request);
         if (response.statusCode() == 401) {
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[MDJ-YT-401-RETRY] Refreshing Bearer token after 401 for {0} {1}",
+                    request.method(), safeEndpoint);
             oAuthClient.invalidate();
             String freshToken = oAuthClient.getAccessToken();
             response = httpClient.execute(requestFactory.apply(freshToken));
         }
         if (!response.is2xx()) {
-            throw new IOException("YouTube Data API returned HTTP " + response.statusCode());
+            ParsedApiError parsed = extractYouTubeError(response.body());
+            LOGGER.log(System.Logger.Level.ERROR,
+                    "[MDJ-YT-API] method={0} endpoint={1} status={2} reason={3} detail={4}",
+                    request.method(), safeEndpoint, response.statusCode(), parsed.reason(), parsed.detail());
+            throw new YouTubeApiException(response.statusCode(), safeEndpoint, parsed.reason(), parsed.detail());
         }
         return response;
+    }
+
+    private ParsedApiError extractYouTubeError(String body) {
+        if (body == null || body.isBlank()) {
+            return new ParsedApiError("", "");
+        }
+        try {
+            JsonNode errNode = objectMapper.readTree(body).path("error");
+            String message = LogDiagnostics.truncate(errNode.path("message").asText(""));
+            String reason = "";
+            JsonNode errors = errNode.path("errors");
+            if (errors.isArray() && !errors.isEmpty()) {
+                reason = errors.get(0).path("reason").asText("");
+            }
+            if (reason.isBlank() && message.isBlank()) {
+                return new ParsedApiError("", LogDiagnostics.truncate(body));
+            }
+            return new ParsedApiError(reason, message);
+        } catch (Exception ignored) {
+            return new ParsedApiError("", LogDiagnostics.truncate(body));
+        }
+    }
+
+    private record ParsedApiError(String reason, String detail) {
     }
 
     private JsonNode parseResponseBody(HttpResponseData response) throws IOException {

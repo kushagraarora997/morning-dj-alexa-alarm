@@ -132,7 +132,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`62` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #12: Single-Table Provisioned DynamoDB Repository & AWS SSM Config Loader (Slice 5)
-- **Branch / Type:** `feat/dynamodb-and-aws-config` (`feat`) -> targeting `main`.
+- **Branch / Type:** `feat/dynamodb-and-aws-config` (`feat`) -> merged into `main` (`3422f7a`).
 - **Why / Context:** Implement Phase 4 persistence and runtime configuration loading in `core`, staying strictly within AWS Always Free Tier (`UrlConnectionHttpClient`, single Provisioned table design, zero full-table `Scan` operations).
 - **Key Decisions & Changes:**
   - **AWS SDK v2 (`pom.xml`, `core/pom.xml`):** Added AWS SDK v2 BOM (`2.29.52`) plus `dynamodb`, `ssm`, and `url-connection-client` while excluding `netty-nio-client` and `apache-client` for fast Lambda SnapStart cold starts.
@@ -140,6 +140,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **SSM Config Loader (`ParameterStoreReader`, `AwsRuntimeConfigLoader`):** Added Env Var -> AWS SSM Parameter Store precedence for DynamoDB table name, Telegram, Last.fm, and YouTube OAuth credentials.
   - **Tests & Docs:** Added 6 offline JUnit 5 tests (`DynamoDbTrackRepositoryTest`, `AwsRuntimeConfigLoaderTest`) and synced `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`68` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-05 — PR #13: Cross-Slice Exception Handling & Structured Diagnostic Logging Hardening
+- **Branch / Type:** `fix/exception-handling-and-structured-logging` (`fix`) -> targeting `main`.
+- **Why / Context:** Audit all Slices 1–5 exception boundaries and logging statements so CloudWatch troubleshooting is fast, consistent, and guaranteed never to leak OAuth/bot/API secrets.
+- **Key Decisions & Changes:**
+  - **Shared Secret-Safe Log Utility (`LogDiagnostics`):** Strips query strings (`?api_key=...`), redacts Telegram `/bot<token>/` path segments, flattens multiline messages for single-line CloudWatch Logs, and formats null-message exceptions safely.
+  - **Typed Diagnostic Exceptions (`YouTubeApiException`, `DynamoDbRepositoryException`):** Captures HTTP status + endpoint path + Google error `reason` (e.g., `quotaExceeded`) on YouTube API errors, and captures `operation`, `tableName`, and `partitionKey` on DynamoDB SDK failures.
+  - **Uniform `[MDJ-*]` Structured Logging Across `core`:** Added searchable diagnostic log codes across `ResilientHttpClient` (`[MDJ-HTTP-*]`), `TelegramNotificationSender` (`[MDJ-TG-*]`), `PreviewHttpSupport` (`[MDJ-PREVIEW-*]`), `LastFmDiscoveryClient` (`[MDJ-LASTFM-*]`), `MusicBrainzClient` (`[MDJ-MB-*]`), `SlotTransitionStateMachine` (`[MDJ-TOKEN-*]`), `RecommenderEngine` (`[MDJ-REC-*]`), `YouTubeOAuthClient`/`YouTubeApiSupport` (`[MDJ-YT-*]`), `DynamoDbTrackRepository`/`DynamoDbSlateCodec` (`[MDJ-DDB-*]`), and `ParameterStoreReader` (`[MDJ-SSM-*]`).
+  - **Tests & Docs:** Added `LogDiagnosticsTest` (2), `YouTubeApiException` test in `YouTubeHttpFeedbackWriterTest` (+1), and `DynamoDbRepositoryException` test in `DynamoDbTrackRepositoryTest` (+1); synced `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`72` tests run, `0` failures, `0` errors, `0` skipped).
 
 ---
 
