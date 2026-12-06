@@ -32,7 +32,7 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 
 ## Phase 1: Java 21 Maven Project Scaffolding
 - [x] Initialize multi-module Maven project (`pom.xml` + `core` + `recommender-lambda` + `alexa-lambda`)
-- [/] Configure lightweight dependencies (`junit-jupiter`, `jackson-databind`, and AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient` added to `core`; ASK SDK v2 remaining for `alexa-lambda`)
+- [x] Configure lightweight dependencies (`junit-jupiter`, `jackson-databind`, AWS SDK v2 `dynamodb` + `ssm` with `UrlConnectionHttpClient`, `aws-lambda-java-core`/`events`, lean `ask-sdk-core` + `ask-sdk-lambda-support`, and `maven-shade-plugin`)
 - [x] Define core domain models, state machine, clock resolver & escapers (`TrackSlot`, `PreviewProvider`, `PreviewReference`, `TrackCandidate`, `FeedbackAction`, `MorningMood`, `SlotState`, `DailySlate`, `PlaybackToken`, `SlateDateResolver`, `PlaybackDecision`, `SlateTransition`, `SlotTransitionStateMachine`, `TextEscapers`)
 - [x] Define core port interfaces & shared resilient HTTP client (`SlateRepository`, `TrackHistoryRepository`, `PreviewResolver`, `MusicDiscoveryProvider`, `YouTubeFeedbackWriter`, `NotificationSender`, `ResilientHttpClient`)
 - [x] Set up `NotificationSender` interface + `TelegramNotificationSender` implementation using the approved HTML message template (with `sendOperationalAlert`)
@@ -69,13 +69,14 @@ Status Legend: `[ ]` Pending | `[/]` In Progress | `[x]` Done
 
 ---
 
-## Phase 5: Private Alexa Skill in Java (`alexa-lambda`)
-- [ ] Build Alexa Interaction Model JSON (`ChangeSongIntent`, `SaveSongIntent`, `AMAZON.NextIntent`, `AMAZON.PauseIntent`, `AMAZON.ResumeIntent`, `AMAZON.StopIntent`)
-- [ ] Implement `LaunchRequestHandler` (morning greeting + `AudioPlayer.Play` Pick #1)
-- [ ] Implement `PlaybackNearlyFinishedHandler` (loop 30s preview **2x–3x** cleanly using token state)
-- [ ] Implement `NextOrChangeSongHandler` (mark current track `SKIPPED`, switch to Backup #2 different vibe)
-- [ ] Implement `SaveSongHandler` (like + add to YT Music playlist + send Telegram template message + voice confirmation)
-- [ ] Implement `PlaybackFailedHandler` & `ExceptionHandler` (graceful fallback to Backup #3)
+## Phase 5: Private Alexa Skill in Java (`alexa-lambda` & `recommender-lambda`)
+- [x] Implement `RecommenderLambdaHandler`, `RecommenderOrchestrator`, and `YouTubeTasteSeedSource`
+- [x] Build Alexa Interaction Model JSON (`alexa-lambda/src/main/resources/interaction-model/en-IN.json`, `en-US.json`, and `skill-manifest.json` covering `ChangeSongIntent`, `SaveSongIntent`, `AMAZON.NextIntent`, `AMAZON.PauseIntent`, `AMAZON.ResumeIntent`, `AMAZON.StopIntent`, `AMAZON.CancelIntent`, `AMAZON.HelpIntent`, `AMAZON.PreviousIntent`, `AMAZON.FallbackIntent`)
+- [x] Implement `LaunchRequestHandler` (morning greeting + Echo Show `StandardCard` + on-demand Deezer refresh + `AudioPlayer.Play` Pick #1)
+- [x] Implement `PlaybackNearlyFinishedHandler` (directive-only loop 30s preview **2x–3x** cleanly using token state)
+- [x] Implement `NextOrChangeSongHandler` (mark current track `SKIPPED`, switch to Backup #2 different vibe)
+- [x] Implement `SaveSongHandler` (idempotent save -> like + add to YT Music playlist + send Telegram template message + voice confirmation)
+- [x] Implement `PlaybackFailedHandler`, `StandardControlHandlers` (`Pause`/`Resume`/`Stop`/`Help`/`Lifecycle`/`SystemException`), & `MorningDjExceptionHandler` (graceful fallback to Backup #3 + error isolation)
 
 ---
 

@@ -1,0 +1,43 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "en-IN": {
+          "summary": "Private Morning DJ wake-up music recommender and voice feedback player",
+          "examplePhrases": [
+            "Alexa, open morning dj",
+            "Alexa, ask morning dj to save this song",
+            "Alexa, next"
+          ],
+          "name": "Morning DJ",
+          "description": "Plays a curated morning track looped up to 3x via AudioPlayer with instant vibe-switch and YouTube Music + Telegram saving."
+        },
+        "en-US": {
+          "summary": "Private Morning DJ wake-up music recommender and voice feedback player",
+          "examplePhrases": [
+            "Alexa, open morning dj",
+            "Alexa, ask morning dj to save this song",
+            "Alexa, next"
+          ],
+          "name": "Morning DJ",
+          "description": "Plays a curated morning track looped up to 3x via AudioPlayer with instant vibe-switch and YouTube Music + Telegram saving."
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionMode": "PRIVATE"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "REPLACE_WITH_ALEXA_LAMBDA_ARN"
+        },
+        "interfaces": [
+          {
+            "type": "AUDIO_PLAYER"
+          }
+        ]
+      }
+    },
+    "manifestVersion": "1.0"
+  }
+}

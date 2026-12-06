@@ -142,7 +142,7 @@ Before writing code or making architectural decisions in a new session, read in 
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`68` tests run, `0` failures, `0` errors, `0` skipped).
 
 ### 2026-12-05 — PR #13: Cross-Slice Exception Handling & Structured Diagnostic Logging Hardening
-- **Branch / Type:** `fix/exception-handling-and-structured-logging` (`fix`) -> targeting `main`.
+- **Branch / Type:** `fix/exception-handling-and-structured-logging` (`fix`) -> merged into `main` (`9f4f8ba`).
 - **Why / Context:** Audit all Slices 1–5 exception boundaries and logging statements so CloudWatch troubleshooting is fast, consistent, and guaranteed never to leak OAuth/bot/API secrets.
 - **Key Decisions & Changes:**
   - **Shared Secret-Safe Log Utility (`LogDiagnostics`):** Strips query strings (`?api_key=...`), redacts Telegram `/bot<token>/` path segments, flattens multiline messages for single-line CloudWatch Logs, and formats null-message exceptions safely.
@@ -150,6 +150,16 @@ Before writing code or making architectural decisions in a new session, read in 
   - **Uniform `[MDJ-*]` Structured Logging Across `core`:** Added searchable diagnostic log codes across `ResilientHttpClient` (`[MDJ-HTTP-*]`), `TelegramNotificationSender` (`[MDJ-TG-*]`), `PreviewHttpSupport` (`[MDJ-PREVIEW-*]`), `LastFmDiscoveryClient` (`[MDJ-LASTFM-*]`), `MusicBrainzClient` (`[MDJ-MB-*]`), `SlotTransitionStateMachine` (`[MDJ-TOKEN-*]`), `RecommenderEngine` (`[MDJ-REC-*]`), `YouTubeOAuthClient`/`YouTubeApiSupport` (`[MDJ-YT-*]`), `DynamoDbTrackRepository`/`DynamoDbSlateCodec` (`[MDJ-DDB-*]`), and `ParameterStoreReader` (`[MDJ-SSM-*]`).
   - **Tests & Docs:** Added `LogDiagnosticsTest` (2), `YouTubeApiException` test in `YouTubeHttpFeedbackWriterTest` (+1), and `DynamoDbRepositoryException` test in `DynamoDbTrackRepositoryTest` (+1); synced `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
 - **Verification:** `mvn clean test` with JDK 27 (`--release 21`) passed across all 4 reactor modules (`72` tests run, `0` failures, `0` errors, `0` skipped).
+
+### 2026-12-07 — PR #14: Nightly Recommender Lambda, Alexa Skill AudioPlayer Handlers & Interaction Model JSON (Slice 6)
+- **Branch / Type:** `feat/lambda-handlers-and-alexa-skill` (`feat`) -> targeting `main`.
+- **Why / Context:** Implement both deployable AWS Lambda handlers (`recommender-lambda` and `alexa-lambda`) plus the Alexa Custom Skill interaction model JSONs (`en-IN.json`, `en-US.json`, `skill-manifest.json`), wired cleanly to `core` with lean shaded uber-JARs and SnapStart-safe lazy client initialization.
+- **Key Decisions & Changes:**
+  - **Maven Dependencies & Shaded Packaging (`pom.xml`, `recommender-lambda/pom.xml`, `alexa-lambda/pom.xml`):** Added `aws-lambda-java-core:1.4.1`, `aws-lambda-java-events:3.16.1`, lean `ask-sdk-core:2.86.0` + `ask-sdk-lambda-support:2.86.0` (omitting umbrella `ask-sdk` servlet/AWS-v1/Apache bloat via `CustomSkillBuilder`), and `maven-shade-plugin:3.6.0` producing `16.3 MB` & `17.7 MB` Lambda artifacts.
+  - **Nightly Recommender (`com.morningdj.recommender`):** Added `TasteSeedSource`, `YouTubeTasteSeedSource` (bounded YouTube taste hydration into playable `TrackCandidate` seeds), `RecommenderOrchestrator` (idempotent daily curation + Telegram operational alerting on non-OAuth failures), and `RecommenderLambdaHandler` (`LazyAwsClients` static holder preventing offline `<clinit>` failures).
+  - **Alexa Skill (`com.morningdj.alexa` & `alexa-lambda/src/main/resources/interaction-model/`):** Added `en-IN.json`, `en-US.json`, and `skill-manifest.json` (`morning dj`, `ChangeSongIntent`, `SaveSongIntent`, required `AudioPlayer` built-in intents); implemented `MorningDjSkillService` (lazy `SaveClients`, on-demand Deezer preview refresh, idempotent save persistence), `AudioDirectiveSupport` (`StandardCard` + `AudioItemMetadata` + SSML escaping + strict directive-only `ENQUEUE`), `LaunchRequestHandler`, `PlaybackNearlyFinishedHandler`, `NextOrChangeSongHandler`, `SaveSongHandler`, `PlaybackFailedHandler`, `StandardControlHandlers`, `MorningDjExceptionHandler`, and `MorningDjStreamHandler`.
+  - **Tests & Docs:** Added `RecommenderOrchestratorTest` (3), `YouTubeTasteSeedSourceTest` (1), and `MorningDjAlexaSkillTest` (6, including end-to-end ASK JSON round-trips and interaction-model intent validation); logged Mistake #17 in `docs/MISTAKES.md` and synced `docs/TODO.md`, `docs/TESTS.md`, `docs/MEMORY.md`, `docs/KNOWLEDGE_BASE.md`, `AGENT_README.md`, and `docs/HISTORY.md`.
+- **Verification:** `mvn clean package` with JDK 27 (`--release 21`) passed across all 4 reactor modules (**82 tests run**: `72` `core` + `4` `recommender-lambda` + `6` `alexa-lambda`, `0` failures, `0` errors, `0` skipped; `BUILD SUCCESS` in `31.233 s`).
 
 ---
 

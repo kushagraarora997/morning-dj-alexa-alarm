@@ -113,3 +113,10 @@ Purpose: Record every mistake, failed assumption, or trap encountered during pla
 - **Root Cause:** Incomplete post-slice doc audit checklist.
 - **Rule / Prevention:** Include `AGENT_README.md` and `docs/KNOWLEDGE_BASE.md` whenever phase status, packages, API behaviors, or toolchain versions change.
 
+### 17. Eagerly Building AWS SDK v2 Clients in Static Fields Breaks Offline Loading Without `AWS_REGION`
+- **Context:** Implementing `RecommenderLambdaHandler` and `MorningDjStreamHandler` for SnapStart (`Slice 6`).
+- **Mistake / Trap:** Putting `AwsClientsFactory.createDynamoDbClient()` / `createSsmClient()` directly in `static final` handler fields triggers `SdkClientException: Unable to load region from any of the providers in the chain` inside `<clinit>` whenever offline machines lack `AWS_REGION`—even when instantiating a unit-test constructor.
+- **Root Cause:** AWS SDK v2 builders eagerly resolve credentials/region during `build()`.
+- **Rule / Prevention:** Wrap shared AWS SDK v2 clients inside a private nested `LazyAwsClients` holder class (initialized on first runtime invocation inside AWS while staying zero-overhead for offline dependency-injected unit tests), and use explicit `com.amazon.ask.builder.CustomSkillBuilder` with lean `ask-sdk-core` + `ask-sdk-lambda-support` instead of umbrella `ask-sdk` to avoid servlet/AWS-v1/Apache bloat.
+
+
