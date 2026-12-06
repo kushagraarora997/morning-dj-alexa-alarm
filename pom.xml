@@ -24,6 +24,9 @@
         <junit.version>5.11.4</junit.version>
         <jackson.version>2.18.2</jackson.version>
         <awssdk.version>2.29.52</awssdk.version>
+        <aws.lambda.core.version>1.4.1</aws.lambda.core.version>
+        <aws.lambda.events.version>3.16.1</aws.lambda.events.version>
+        <ask.sdk.version>2.86.0</ask.sdk.version>
     </properties>
 
     <dependencyManagement>
@@ -49,6 +52,26 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-lambda-java-core</artifactId>
+                <version>${aws.lambda.core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-lambda-java-events</artifactId>
+                <version>${aws.lambda.events.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.amazon.alexa</groupId>
+                <artifactId>ask-sdk-core</artifactId>
+                <version>${ask.sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.amazon.alexa</groupId>
+                <artifactId>ask-sdk-lambda-support</artifactId>
+                <version>${ask.sdk.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -64,6 +87,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>3.5.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-shade-plugin</artifactId>
+                    <version>3.6.0</version>
                 </plugin>
             </plugins>
         </pluginManagement>

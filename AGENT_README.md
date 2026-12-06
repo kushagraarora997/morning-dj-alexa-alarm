@@ -8,11 +8,11 @@
 
 - **Repository:** `https://github.com/kushagraarora997/morning-dj-alexa-alarm.git`
 - **Local Workspace Root:** `C:\Users\kusha\.gemini\antigravity\scratch\morning-dj` *(make sure VS Code / Antigravity opens this folder as the active workspace, not a subfolder like `.agents\rules`)*.
-- **Active Default Branch:** `main` (PRs #1–#13 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
-- **Current Phase:** **`core` Module Complete & Hardened (Slices 1–5 + PR #13, `72` JUnit 5 tests passing via `mvn clean test`)**
+- **Active Default Branch:** `main` (PRs #1–#14 merged cleanly; see [docs/HISTORY.md](docs/HISTORY.md) for full details).
+- **Current Phase:** **Slices 1–6 Complete (`core`, `recommender-lambda`, `alexa-lambda` + ASK Interaction Model JSON; `82` JUnit 5 tests passing via `mvn clean package`)**
   - Multi-module Maven layout (`pom.xml`, `core`, `recommender-lambda`, `alexa-lambda`, `infra/`).
-  - Implemented & exception/log-hardened all `core` packages (`domain`, `state`, `port`, `http`, `notify`, `preview`, `discovery`, `recommender`, `youtube`, `aws`, `util`) with `[MDJ-*]` structured logs, `LogDiagnostics` secret redaction, `YouTubeApiException`, and `DynamoDbRepositoryException`.
-  - Remaining slices: `recommender-lambda` & `alexa-lambda` handlers (`Slice 6`) and AWS SAM `infra/template.yaml` (`Slice 7`).
+  - Implemented & exception/log-hardened `core` (`domain`, `state`, `port`, `http`, `notify`, `preview`, `discovery`, `recommender`, `youtube`, `aws`, `util`), nightly `recommender-lambda` (`RecommenderLambdaHandler`, `RecommenderOrchestrator`, `YouTubeTasteSeedSource`), and `alexa-lambda` (`MorningDjStreamHandler`, `MorningDjSkillService`, `AudioDirectiveSupport`, `LaunchRequestHandler`, `PlaybackNearlyFinishedHandler`, `NextOrChangeSongHandler`, `SaveSongHandler`, `PlaybackFailedHandler`, `StandardControlHandlers`, `MorningDjExceptionHandler`, plus `interaction-model/en-IN.json`, `en-US.json`, and `skill-manifest.json`) built into lean shaded uber-JARs (`~16.3 MB` & `~17.7 MB`).
+  - Remaining slice: AWS SAM `infra/template.yaml` (`Slice 7`).
 - **Java Toolchain Decision (Verified):**
   - **Local JDK:** **JDK 27** (`C:\Program Files\Java\jdk-27`, `openjdk version "27"`) is installed alongside JDK 25 (`C:\Program Files\Eclipse Adoptium\jdk-25.0.2.10-hotspot`), JDK 20, and default JDK 11.0.2.
   - **Target Runtime / Bytecode:** Keep **`<maven.compiler.release>21</maven.compiler.release>`** in [pom.xml](pom.xml) so compiled artifacts run natively on **AWS Lambda `java21` (ARM64 + SnapStart)**.
@@ -71,7 +71,6 @@ GitHub CLI (`gh` v2.95.0) is installed and authenticated as `kushagraarora997`. 
 1. **Confirm Pending User Prerequisites (from [docs/TODO.md](docs/TODO.md) & [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)):**
    - Morning wake-up time, mood preference (e.g., upbeat weekdays vs. chill weekends), preview loop count (`2x` vs `3x`), and playlist name (`"Alexa Morning Discography"`).
    - Readiness of external accounts/keys (Google Cloud YouTube OAuth App set to `"In Production"` personal mode, Last.fm API key, Telegram `@BotFather` bot + `chat_id`, AWS Free Tier + `$1` budget alert, Alexa Developer Console Private Skill).
-2. **Continue Incremental Feature Slices (Next Up = Slice 6):**
-   - **Done (`#7`–`#13`):** Full `core` module (Slices 1–5 + PR #13 structured exception & `[MDJ-*]` CloudWatch logging hardening across HTTP, Telegram, Previews, Last.fm, MusicBrainz, Recommender, YouTube, DynamoDB, and SSM) — **72 tests passing**.
-   - **Slice 6 (`feat/lambda-handlers-and-alexa-skill`):** `recommender-lambda` + `alexa-lambda` ASK SDK v2 handlers (`Launch`, directive-only `PlaybackNearlyFinished`, `Next`/`ChangeSong`, idempotent `SaveSong`, `PlaybackFailed` + preview refresh) & interaction model JSON.
-   - **Slice 7 (`feat/infra-sam-template`):** AWS SAM `template.yaml` (`ARM64`, SnapStart `:live`, Provisioned `MorningDj` DynamoDB `5 RCU / 5 WCU`, EventBridge cron, SSM params, 7-day CloudWatch logs).
+2. **Continue Incremental Feature Slices (Next Up = Slice 7):**
+   - **Done (`#7`–`#14`):** Full `core` module (`72` tests), nightly `recommender-lambda` (`4` tests), and private ASK SDK v2 `alexa-lambda` + `en-IN.json`/`en-US.json`/`skill-manifest.json` (`6` tests) — **82 tests passing** + shaded Lambda JARs ready.
+   - **Slice 7 (`feat/infra-sam-template`):** AWS SAM `infra/template.yaml` (`ARM64`, SnapStart `:live`, Provisioned `MorningDj` DynamoDB `5 RCU / 5 WCU`, EventBridge cron, SSM parameter wiring, 7-day CloudWatch logs).

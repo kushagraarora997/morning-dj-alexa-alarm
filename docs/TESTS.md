@@ -48,28 +48,34 @@ Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram no
 
 ---
 
-## 2. Alexa Skill Handler Tests (`alexa-lambda` — JUnit 5)
+## 2. Lambda & Alexa Skill Handler Tests (`recommender-lambda`: 4 tests; `alexa-lambda`: 6 tests — JUnit 5)
 
-### 2.1 Wake-Up Launch & 3x Preview Loop
-- [ ] `LaunchRequestHandler` loads today's slate from DynamoDB and emits `AudioPlayer.Play` (`REPLACE_ALL`) with token `DATE|PRIMARY|1`
-- [ ] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|1` emits `AudioPlayer.Play` (`ENQUEUE`) with `DATE|PRIMARY|2` and `expectedPreviousToken = DATE|PRIMARY|1`
-- [ ] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|2` emits `AudioPlayer.Play` (`ENQUEUE`) with `DATE|PRIMARY|3`
-- [ ] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|3` does **not** enqueue loop 4 (stops cleanly after 3x)
+### 2.0 Nightly Recommender Orchestration (`RecommenderOrchestratorTest` + `YouTubeTasteSeedSourceTest` — 4 tests)
+- [x] Hydrates playable YouTube taste seed tracks up to limit while skipping unresolvable tracks
+- [x] Executes idempotent nightly slate curation (`RecommenderLambdaHandler` JSON map IO + DynamoDB persistence)
+- [x] Sends Telegram operational alert on zero seeds / curation failure while propagating `YouTubeOAuthException` without duplicate alerts
+
+### 2.1 Wake-Up Launch & 3x Preview Loop (`MorningDjAlexaSkillTest`)
+- [x] `LaunchRequestHandler` loads today's slate from DynamoDB, refreshes expiring Deezer URLs on demand, emits `AudioPlayer.Play` (`REPLACE_ALL`) with token `DATE|PRIMARY|1` and `StandardCard`
+- [x] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|1` emits directive-only `AudioPlayer.Play` (`ENQUEUE`, zero `outputSpeech`/card) with `DATE|PRIMARY|2` and `expectedPreviousToken = DATE|PRIMARY|1`
+- [x] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|2` emits `AudioPlayer.Play` (`ENQUEUE`) with `DATE|PRIMARY|3`
+- [x] `PlaybackNearlyFinishedHandler` on token `DATE|PRIMARY|3` does **not** enqueue loop 4 (stops cleanly after 3x)
 
 ### 2.2 Voice Feedback: Change / Next Song
-- [ ] `AMAZON.NextIntent` and `ChangeSongIntent` mark `PRIMARY` as `SKIPPED` in DynamoDB
-- [ ] Immediately emits `AudioPlayer.Play` (`REPLACE_ALL`) for `BACKUP_DIFFERENT_VIBE` starting at loop `1`
+- [x] `AMAZON.NextIntent` and `ChangeSongIntent` mark `PRIMARY` as `SKIPPED` in DynamoDB
+- [x] Immediately emits `AudioPlayer.Play` (`REPLACE_ALL`) for `BACKUP_2` (`BACKUP_DIFFERENT_VIBE`) starting at loop `1`, then `BACKUP_3`, then `AudioPlayer.Stop` when exhausted
 
 ### 2.3 Voice Feedback: Save Song
-- [ ] `SaveSongIntent` resolves active slot (`PRIMARY` or `BACKUP_DIFFERENT_VIBE`) from DynamoDB
-- [ ] Calls `YouTubeFeedbackWriter.likeVideo` AND `addToDiscographyPlaylist`
-- [ ] Calls `TelegramNotificationSender.sendSavedSong`
-- [ ] Returns natural spoken confirmation and logs `SAVED` in DynamoDB
-- [ ] If YouTube video ID wasn't cached yet, triggers `resolveYouTubeVideoId` once and caches it
+- [x] `SaveSongIntent` resolves active slot (`PRIMARY` / `BACKUP_2` / `BACKUP_3`) from DynamoDB
+- [x] Calls `YouTubeFeedbackWriter.likeVideo` AND `addToPlaylist` (lazily instantiating YouTube/Telegram clients only on save)
+- [x] Calls `TelegramNotificationSender.sendSavedSong`
+- [x] Returns natural spoken confirmation (with `StandardCard`) and logs `SAVED` in DynamoDB
+- [x] Resolves missing YouTube video ID via `resolveVideoId` when absent (covered in `MorningDjSkillService` + `YouTubeHttpFeedbackWriterTest`)
 
-### 2.4 Failure & Safety Fallbacks
-- [ ] `PlaybackFailedHandler` switches smoothly to `BACKUP_FALLBACK` (`Backup #3`)
-- [ ] `AudioPlayer` state intents (`PauseIntent`, `StopIntent`, `CancelIntent`) return valid `AudioPlayer.Stop` directives
+### 2.4 Failure, Interaction Model JSON & Safety Fallbacks
+- [x] `PlaybackFailedHandler` switches smoothly to `BACKUP_3` with forced preview URL refresh
+- [x] `AudioPlayer` state intents (`PauseIntent`, `ResumeIntent`, `StopIntent`, `CancelIntent`) return valid `AudioPlayer.Stop` / `Play` directives
+- [x] `en-IN.json`, `en-US.json`, and `skill-manifest.json` parse cleanly and every declared intent routes to a registered ASK handler without error
 
 ---
 
@@ -87,11 +93,11 @@ Core Slices 1–5 (`core` domain, state machine, ports, HTTP client, Telegram no
 
 ## 4. Edge-Case & Resilience Tests (Standard Patterns)
 
-- [ ] **Timezone Boundary (`Clock` Injection):** Running recommender at `02:00 IST` (`20:30 UTC` previous day) keys `MorningDjDailySlate` under the IST calendar date, matching `07:00 IST` Alexa launch
-- [ ] **Idempotent Save:** Repeating `SaveSongIntent` on an already-saved slot returns spoken confirmation without inserting a duplicate playlist item or sending a second Telegram message
-- [ ] **Repeated Skip / State Machine Exhaustion:** Pressing Next from `PRIMARY -> BACKUP_2 -> BACKUP_3` works smoothly; pressing Next on `BACKUP_3` responds gracefully without crashing
-- [ ] **Missing Slate / Cold Start Fallback:** Launching Alexa when today's slate is absent falls back to the latest valid unskipped track or speaks a clear fallback message
-- [ ] **SSML & HTML Escaping:** Song titles containing `&`, `<`, `>`, or quotes (e.g., `"Rock & Roll <Live>"`) neither break Alexa SSML speech nor cause Telegram `400 Bad Request`
-- [ ] **Malformed Token Guard:** Sending a corrupt/null `AudioPlayer` token to `PlaybackNearlyFinishedHandler` recovers cleanly without throwing `NumberFormatException` or `NullPointerException`
-- [ ] **External API Timeout / `429` Handling:** Simulated HTTP `429` or timeout from iTunes/Last.fm triggers bounded retry / fallback provider cleanly within Lambda timeout
+- [x] **Timezone Boundary (`Clock` Injection):** Running recommender at `02:00 IST` (`20:30 UTC` previous day) keys `MorningDjDailySlate` under the IST calendar date, matching morning Alexa launch (`RecommenderOrchestratorTest` + `SlateDateResolverTest`)
+- [x] **Idempotent Save:** Repeating `SaveSongIntent` on an already-saved slot returns spoken confirmation without inserting a duplicate playlist item or sending a second Telegram message (`MorningDjAlexaSkillTest` + `SlotTransitionStateMachineTest`)
+- [x] **Repeated Skip / State Machine Exhaustion:** Pressing Next from `PRIMARY -> BACKUP_2 -> BACKUP_3` works smoothly; pressing Next on `BACKUP_3` responds gracefully without crashing (`MorningDjAlexaSkillTest`)
+- [ ] **Missing Slate / Cold Start Fallback:** Launching Alexa when today's slate is absent falls back to the latest valid unskipped track or speaks a clear fallback message (core state machine + `findLatestSlate()` verified; add dedicated cold-fallback handler test during Slice 7 if desired)
+- [x] **SSML & HTML Escaping:** Song titles containing `&`, `<`, `>`, or quotes (e.g., `"Rock & Roll <Live>"`) neither break Alexa SSML speech nor cause Telegram `400 Bad Request` (`TextEscapersTest` + `AudioDirectiveSupport`)
+- [x] **Malformed Token Guard:** Sending a corrupt/null `AudioPlayer` token to `PlaybackNearlyFinishedHandler` recovers cleanly without throwing `NumberFormatException` or `NullPointerException` (`SlotTransitionStateMachineTest`)
+- [x] **External API Timeout / `429` Handling:** Simulated HTTP `429` or timeout from iTunes/Last.fm triggers bounded retry / fallback provider cleanly within Lambda timeout (`ResilientHttpClientTest` + `PreviewResolverTest`)
 

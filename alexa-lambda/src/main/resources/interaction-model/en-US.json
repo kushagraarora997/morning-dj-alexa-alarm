@@ -1,0 +1,74 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "morning dj",
+      "intents": [
+        {
+          "name": "ChangeSongIntent",
+          "slots": [],
+          "samples": [
+            "change the song",
+            "change song",
+            "different vibe",
+            "switch the vibe",
+            "play something else",
+            "try another vibe",
+            "another song"
+          ]
+        },
+        {
+          "name": "SaveSongIntent",
+          "slots": [],
+          "samples": [
+            "save this song",
+            "save song",
+            "save it",
+            "save this",
+            "save this track",
+            "save it to my discography",
+            "save to my discography",
+            "add to my discography",
+            "add this song",
+            "i like this song",
+            "like this song",
+            "bookmark this song",
+            "keep this song"
+          ]
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.PauseIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.ResumeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NextIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.PreviousIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    }
+  }
+}
